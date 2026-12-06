@@ -91,6 +91,7 @@ export function useCreateReviewTypeMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
     }
   });
 }
@@ -106,6 +107,7 @@ export function useUpdateReviewTypeMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
     }
   });
 }
@@ -120,6 +122,7 @@ export function useDeleteReviewTypeMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
       void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });
     }
   });
@@ -151,6 +154,7 @@ export function useResetReviewTypeProgressMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
     }
   });
 }

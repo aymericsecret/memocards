@@ -1,6 +1,5 @@
-import { ArrowRight, BookOpen, Play, Plus, Settings, Star } from "lucide-react";
+import { ArrowRight, BookOpen, Play, Plus, Star } from "lucide-react";
 import { useState } from "react";
-import { useAuth } from "../auth/auth-context";
 import { Button } from "../design-system";
 import { formatLastReview } from "../shared/format";
 import { navigate } from "../shared/navigation";
@@ -31,7 +30,6 @@ const groupColors: Record<GroupKey, string> = {
 };
 
 export function DecksPage() {
-  const auth = useAuth();
   const [creating, setCreating] = useState(false);
   const [selectionMap, setSelectionMap] = useState<Record<string, GroupKey[]>>({});
   const decksQuery = useDecksQuery();
@@ -53,27 +51,6 @@ export function DecksPage() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <div className="brand">
-            <div className="brand-icon">
-              <BookOpen size={16} />
-            </div>
-            <h1>Memora</h1>
-          </div>
-          <div className="topbar-user">
-            <span>{auth.user?.displayName || auth.user?.email}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Reglages du compte"
-              onClick={() => navigate("/account")}
-            >
-              <Settings size={18} />
-            </Button>
-          </div>
-        </div>
-      </header>
 
       <main className="container dashboard-main">
         <div className="section-heading">

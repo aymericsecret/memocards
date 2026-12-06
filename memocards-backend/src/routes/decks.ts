@@ -6,6 +6,7 @@ import {
   reviewGroupKeys
 } from "../repositories/deck-cards.repository.js";
 import { DecksRepository } from "../repositories/decks.repository.js";
+import { DeckTableSettingsRepository } from "../repositories/deck-table-settings.repository.js";
 
 const cardsQuerySchema = z.object({
   search: z.string().optional(),
@@ -35,6 +36,22 @@ const updateDeckBodySchema = z.object({
   name: z.string().trim().min(1),
   description: z.string().optional().nullable(),
   requestRetention: z.number().min(0.7).max(0.97)
+});
+
+const tableColumnKeySchema = z.string().regex(/^(side:\d+|tags|lastReview)$/);
+
+const tableSettingsBodySchema = z.object({
+  columns: z
+    .record(
+      tableColumnKeySchema,
+      z
+        .object({
+          width: z.number().int().min(60).max(1200).optional(),
+          hidden: z.boolean().optional()
+        })
+        .strict()
+    )
+    .refine((columns) => Object.keys(columns).length <= 50, "Too many columns")
 });
 
 const updateDeckSideTemplatesBodySchema = z.object({
@@ -198,5 +215,36 @@ export async function registerDeckRoutes(app: FastifyInstance) {
       limit: query.pageSize,
       offset: query.page * query.pageSize
     });
+  });
+
+  app.get("/decks/:deckId/table-settings", async (request, reply) => {
+    const params = paramsSchema.parse(request.params);
+    const repository = Container.get(DeckTableSettingsRepository);
+    const columns = await repository.get(params.deckId, request.userId);
+
+    if (!columns) {
+      return reply.status(404).send({
+        error: "Not Found",
+        message: "Deck not found"
+      });
+    }
+
+    return { columns };
+  });
+
+  app.put("/decks/:deckId/table-settings", async (request, reply) => {
+    const params = paramsSchema.parse(request.params);
+    const body = tableSettingsBodySchema.parse(request.body);
+    const repository = Container.get(DeckTableSettingsRepository);
+    const columns = await repository.save(params.deckId, request.userId, body.columns);
+
+    if (!columns) {
+      return reply.status(404).send({
+        error: "Not Found",
+        message: "Deck not found"
+      });
+    }
+
+    return { columns };
   });
 }

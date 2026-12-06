@@ -81,6 +81,7 @@ const StyledButton = styled.button<{
 
         &:hover:not(:disabled) {
           background: hsl(220 15% 22% / 0.9);
+          border-color: hsl(220 15% 22% / 0.9);
         }
       `;
     }
@@ -92,8 +93,8 @@ const StyledButton = styled.button<{
         border-color: ${theme.colors.input};
 
         &:hover:not(:disabled) {
-          color: ${theme.colors.accentForeground};
-          background: ${theme.colors.accent};
+          border-color: ${theme.colors.borderStrong};
+          background: ${theme.colors.muted};
         }
       `;
     }
@@ -103,8 +104,8 @@ const StyledButton = styled.button<{
       background: transparent;
 
       &:hover:not(:disabled) {
-        color: ${theme.colors.accentForeground};
-        background: ${theme.colors.accent};
+        color: ${theme.colors.foreground};
+        background: ${theme.colors.muted};
       }
     `;
   }}
@@ -118,6 +119,16 @@ const StyledButton = styled.button<{
 
   &.danger-outline {
     color: ${({ theme }) => theme.colors.destructive};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.accent};
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   &.push-right {

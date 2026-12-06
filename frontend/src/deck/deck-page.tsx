@@ -1,4 +1,3 @@
-import { CheckIcon } from "@memocards/design-system/icons";
 import { ArrowLeft, BarChart3, ListChecks, Play, Plus, TableIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -12,7 +11,7 @@ import { CardFilters } from "../cards/card-filters";
 import { CardDetailModal } from "../cards/card-detail-modal";
 import { CardTable } from "../cards/card-table";
 import { NewCardModal } from "../cards/new-card-modal";
-import { ActionMenu, ActionMenuItem, Button, ConfirmDialog, FilterMenu } from "../design-system";
+import { ActionMenu, ActionMenuItem, Button, ConfirmDialog } from "../design-system";
 import { ReviewTypesTab } from "../review/review-types-tab";
 import { useReviewTypesQuery } from "../review/review-type-queries";
 import { navigate } from "../shared/navigation";
@@ -141,8 +140,6 @@ export function DeckPage({ deckId }: { deckId: string }) {
     { icon: ListChecks, label: "Types de revision", value: "review-types" },
     { icon: BarChart3, label: "Statistiques", value: "stats" }
   ];
-  const activeTabLabel =
-    deckTabs.find((tab) => tab.value === activeTab)?.label ?? "Cartes";
 
   const focusCell = useCallback((row: string, col: number) => {
     const next = tableRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
@@ -281,56 +278,30 @@ export function DeckPage({ deckId }: { deckId: string }) {
         </div>
         {deck.description && <p className="deck-description">{deck.description}</p>}
 
-        <div className="mobile-tabs-menu">
-          <FilterMenu align="left" label={activeTabLabel}>
-            <div className="filter-panel compact">
-              {deckTabs.map((tab) => {
-                const Icon = tab.icon;
-                const selected = activeTab === tab.value;
+        <div className="tabs-list" role="tablist">
+          {deckTabs.map((tab) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.value;
 
-                return (
-                  <button
-                    className={selected ? "option-row selected" : "option-row"}
-                    data-close-menu
-                    key={tab.value}
-                    onClick={() => setActiveTab(tab.value)}
-                    type="button"
-                  >
-                    <span className="tab-dropdown-label">
-                      <Icon size={14} /> {tab.label}
-                    </span>
-                    {selected && <CheckIcon className="dropdown-check" />}
-                  </button>
-                );
-              })}
-            </div>
-          </FilterMenu>
-        </div>
-
-        <div className="tabs-list">
-          <button
-            className={activeTab === "cards" ? "tab active" : "tab"}
-            onClick={() => setActiveTab("cards")}
-          >
-            <TableIcon size={14} /> Cartes
-          </button>
-          <button
-            className={activeTab === "review-types" ? "tab active" : "tab"}
-            onClick={() => setActiveTab("review-types")}
-          >
-            <ListChecks size={14} /> Types de revision
-          </button>
-          <button
-            className={activeTab === "stats" ? "tab active" : "tab"}
-            onClick={() => setActiveTab("stats")}
-          >
-            <BarChart3 size={14} /> Statistiques
-          </button>
+            return (
+              <button
+                aria-selected={selected}
+                className={selected ? "tab active" : "tab"}
+                key={tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                role="tab"
+                type="button"
+              >
+                <Icon size={14} /> {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === "cards" ? (
           <div className="cards-tab-content">
             <CardFilters
+              deckId={deckId}
               search={search}
               selectedStatuses={selectedStatuses}
               selectedTagIds={selectedTagIds}

@@ -1,0 +1,82 @@
+.resizable-table {
+  table-layout: fixed;
+}
+
+.resizable-th {
+  position: relative;
+}
+
+.th-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.column-resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  z-index: 2;
+  width: 9px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.column-resizer::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 4px;
+  width: 1px;
+  background: hsl(var(--border));
+  transition: background 0.12s ease;
+}
+
+.column-resizer:hover::after,
+.column-resizer.active::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  left: 3.5px;
+  background: hsl(var(--accent));
+}
+
+body.column-resizing,
+body.column-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.check-row.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+@media (min-width: 721px) {
+  .resizable-table {
+    min-width: var(--table-min-width, 100%);
+  }
+}
+
+@media (max-width: 720px) {
+  .resizable-table {
+    table-layout: auto;
+  }
+
+  .column-resizer {
+    display: none;
+  }
+}
+
+/* The card table runs edge to edge; everything else on the deck page keeps the page gutter. */
+.deck-main.cards-mode .table-frame {
+  margin-right: calc(-1 * var(--page-gutter));
+  margin-left: calc(-1 * var(--page-gutter));
+  border-right: 0;
+  border-left: 0;
+  border-radius: 0;
+}

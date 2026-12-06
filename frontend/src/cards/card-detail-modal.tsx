@@ -88,8 +88,10 @@ function CardDetailContent({
 
   return (
     <div className={activeTab === "stats" ? "card-detail-body stats-mode" : "card-detail-body"}>
-      <div className="modal-tabs-list card-detail-tabs">
+      <div className="modal-tabs-list card-detail-tabs" role="tablist">
         <button
+          role="tab"
+          aria-selected={activeTab === "card"}
           className={activeTab === "card" ? "modal-tab active" : "modal-tab"}
           onClick={() => setActiveTab("card")}
           type="button"
@@ -97,6 +99,8 @@ function CardDetailContent({
           <CreditCard size={14} /> Carte
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === "stats"}
           className={activeTab === "stats" ? "modal-tab active" : "modal-tab"}
           onClick={() => setActiveTab("stats")}
           type="button"

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Contrôles Memora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: design review of Memora's controls, for the person who builds it
+   IDEA the real card toolbar, before and after, live and clickable in Memora's tokens
+   PICTURE the two toolbars stacked over a slice of the card table, filters open and working
+   COLOUR Memora tokens: warm white ground, slate ink, green accent for selection only, red for "now"
+   TYPE Geist throughout, as in the app
+   LAYOUT title and verdict, then the before/after toolbar full width; below, one band per control family, mock left, rules right */
+:root{color-scheme:light dark;
+--bg:light-dark(hsl(40 20% 99%),hsl(220 14% 9%));
+--ink:light-dark(hsl(220 15% 22%),hsl(220 14% 92%));
+--card:light-dark(#fff,hsl(220 13% 13%));
+--muted:light-dark(hsl(220 14% 96%),hsl(220 12% 18%));
+--mutedfg:light-dark(hsl(220 9% 46%),hsl(220 9% 64%));
+--border:light-dark(hsl(220 13% 91%),hsl(220 10% 22%));
+--strong:light-dark(hsl(220 10% 80%),hsl(220 9% 34%));
+--accent:light-dark(hsl(150 55% 36%),hsl(150 50% 50%));
+--accentsoft:light-dark(hsl(150 55% 94%),hsl(150 40% 16%));
+--danger:light-dark(hsl(0 72% 50%),hsl(0 80% 64%));
+--dangersoft:light-dark(hsl(0 80% 96%),hsl(0 40% 18%));
+--pop:light-dark(0 16px 40px -18px hsl(220 15% 22%/.28),0 16px 40px -18px #000c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Geist",system-ui,sans-serif;overflow-x:clip;margin:0}
+button{font:inherit;color:inherit}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1340px;margin:0 auto}
+.band+.band{border-top:1px solid var(--border)}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:24px;letter-spacing:-.01em;margin:0 0 6px;line-height:1.2}
+h3{font-size:16px;margin:0 0 6px}
+.lede{max-width:68ch;color:var(--mutedfg);margin:0}
+.lede b{color:var(--ink);font-weight:600}
+p{margin:0 0 12px}
+.split{display:grid;gap:28px}
+@media(min-width:1050px){.split{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.notes{font-size:15px;color:var(--mutedfg)}
+.notes ul{margin:0 0 14px;padding-left:18px}.notes li{margin-bottom:6px}
+.notes b{color:var(--ink);font-weight:600}
+code{font-size:13px;background:var(--muted);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.lbl{font-size:13px;font-weight:600;color:var(--mutedfg);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px}
+.pill.old{background:var(--dangersoft);color:var(--danger)}.pill.new{background:var(--accentsoft);color:var(--accent)}
+/* frames */
+.frame{border:1px solid var(--border);border-radius:14px;background:var(--bg);box-shadow:0 18px 48px -30px hsl(220 15% 22%/.35);padding:16px 18px}
+.frame+.lbl{margin-top:22px}
+.mini{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.mini th{text-align:left;font-weight:500;color:var(--mutedfg);padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.mini td{padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.mini tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+/* BEFORE: copies today's styles.css values */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.o-search{display:flex;align-items:center;gap:8px;width:min(100%,260px);height:39px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--mutedfg);font-size:14px}
+.o-trig{height:34px;min-width:104px;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:999px;padding:0 11px 0 13px;background:var(--card);font-size:12px;font-weight:500}
+/* AFTER */
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tb .end{margin-left:auto;display:flex;gap:4px}
+.search{display:flex;align-items:center;gap:8px;width:min(100%,240px);height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--mutedfg);font-size:13px}
+.search:focus-within{border-color:var(--strong);box-shadow:0 0 0 3px var(--muted)}
+.search input{border:0;background:none;outline:0;font:inherit;color:var(--ink);width:100%}
+.dd{position:relative}
+.trig{height:32px;display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--strong);border-radius:999px;padding:0 10px 0 12px;background:transparent;font-size:13px;font-weight:500;color:var(--mutedfg);cursor:pointer;white-space:nowrap}
+.trig:hover,.trig[aria-expanded=true]{background:var(--muted);color:var(--ink)}
+.trig.on{border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:var(--accentsoft);color:var(--ink)}
+.trig .n{font-size:11px;font-weight:700;background:var(--accent);color:#fff;border-radius:999px;padding:0 6px;line-height:16px;font-variant-numeric:tabular-nums}
+.trig svg:last-child{transition:transform .12s}
+.trig[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.gbtn{position:relative;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:0 12px 0 10px;background:var(--card);color:var(--mutedfg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gbtn.round{width:32px;padding:0}
+.gbtn svg{width:16px;height:16px}
+.gbtn:hover,.gbtn[aria-expanded=true]{background:var(--muted);border-color:var(--strong);color:var(--ink)}
+.gbtn.on{color:var(--ink);border-color:var(--strong)}
+.gbtn .pip{position:absolute;top:-1px;right:-1px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.gbtn[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:38px;right:0;z-index:30;background:var(--ink);color:var(--bg);font-size:12px;font-weight:500;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.gbtn[aria-expanded=true]::after{display:none}
+.clear{height:32px;border:0;background:none;color:var(--mutedfg);font-size:13px;cursor:pointer;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.clear:hover{color:var(--ink)}
+.panel{position:absolute;top:38px;left:0;z-index:20;min-width:232px;max-width:min(320px,calc(100vw - 48px));background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--pop);padding:4px;font-size:13px}
+.panel.r{left:auto;right:0}
+.panel.static{position:static;box-shadow:var(--pop);width:100%;max-width:none}
+.p-search{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;margin-bottom:4px;border-bottom:1px solid var(--border);color:var(--mutedfg)}
+.p-head{font-size:12px;font-weight:600;color:var(--mutedfg);padding:6px 8px 2px}
+.item{width:100%;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;font-size:13px}
+.item:hover{background:var(--muted)}
+.item .k{margin-left:auto;color:var(--mutedfg);font-size:12px;font-variant-numeric:tabular-nums}
+.box{width:16px;height:16px;border:1.5px solid var(--strong);border-radius:4px;display:grid;place-items:center;flex:0 0 auto;color:#fff}
+.box svg{opacity:0;width:12px;height:12px;stroke-width:3}
+.item[aria-checked=true] .box{background:var(--accent);border-color:var(--accent)}
+.item[aria-checked=true] .box svg{opacity:1}
+.tick{margin-left:auto;color:var(--accent);opacity:0}
+.item[aria-checked=true] .tick{opacity:1}
+.item[aria-checked=true].single{font-weight:600}
+.p-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);margin-top:4px;padding:6px 8px 4px;color:var(--mutedfg);font-size:12px}
+.p-foot button{border:0;background:none;color:var(--mutedfg);font-size:12px;cursor:pointer;padding:0}
+.p-foot button:hover{color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 8px;min-height:36px}
+.seg{display:inline-flex;padding:2px;border-radius:999px;background:var(--muted);gap:2px}
+.seg button{height:26px;border:0;border-radius:999px;padding:0 10px;background:none;color:var(--mutedfg);font-size:12px;font-weight:500;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px hsl(220 15% 22%/.12)}
+.trio{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:start}
+/* tabs */
+.utabs{display:flex;gap:2px;border-bottom:1px solid var(--border);overflow-x:auto}
+.utab{display:flex;align-items:center;gap:6px;height:38px;padding:0 10px;border:0;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mutedfg);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.utab:hover{color:var(--ink)}
+.utab[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+.utab .c{font-size:12px;color:var(--mutedfg);font-variant-numeric:tabular-nums}
+.stabs{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:var(--muted)}
+.stabs button{height:30px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--mutedfg);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px}
+.stabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px hsl(220 15% 22%/.12);font-weight:600}
+.stabs.full{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.stabs.full button{justify-content:center}
+.stabs .danger{color:var(--danger)}
+.o-tabs{display:inline-flex;height:40px;padding:4px;gap:4px;border-radius:12px;background:var(--muted)}
+.o-tabs span{display:flex;align-items:center;padding:0 12px;border-radius:8px;font-size:14px;font-weight:650;color:var(--mutedfg)}
+.o-tabs span.a{background:var(--card);color:var(--ink);box-shadow:0 1px 2px hsl(220 15% 22%/.08)}
+/* buttons */
+.btn{height:36px;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:999px;padding:0 16px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.icon{width:36px;padding:0;justify-content:center}
+.btn.sm.icon{width:32px}
+.btn:focus-visible,.trig:focus-visible,.gbtn:focus-visible,.utab:focus-visible,.item:focus-visible,.seg button:focus-visible,.stabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.b-primary{background:var(--ink);color:var(--bg)}
+.b-primary:hover{background:color-mix(in srgb,var(--ink) 86%,var(--bg))}
+.b-accent{background:var(--accent);color:#fff}
+.b-accent:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+.b-outline{background:var(--card);border-color:var(--border);color:var(--ink)}
+.b-outline:hover{background:var(--muted);border-color:var(--strong)}
+.b-ghost{background:transparent;color:var(--mutedfg)}
+.b-ghost:hover{background:var(--muted);color:var(--ink)}
+.b-danger{background:var(--danger);color:#fff}
+.b-danger:hover{background:color-mix(in srgb,var(--danger) 88%,#000)}
+.b-danger-ghost{background:transparent;color:var(--danger)}
+.b-danger-ghost:hover{background:var(--dangersoft)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.o-outline{height:36px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:0 16px;font-size:14px;font-weight:500}
+.o-outline.h{background:hsl(150 55% 40%);border-color:hsl(150 55% 40%);color:#fff}
+.bgrid{display:grid;grid-template-columns:auto repeat(4,auto);gap:10px 14px;align-items:center;font-size:13px}
+.bgrid .h{color:var(--mutedfg);font-weight:500}
+.issues{width:100%;border-collapse:collapse;font-size:14px}
+.issues th{text-align:left;color:var(--mutedfg);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border)}
+.issues td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top}
+.issues td:first-child{font-weight:600;width:22%}
+.issues td:last-child{color:var(--mutedfg);width:30%}
+.tok{width:100%;border-collapse:collapse;font-size:14px}
+.tok td,.tok th{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+.tok th{color:var(--mutedfg);font-weight:500}
+.tok td:nth-child(2),.tok td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+.tok .was{color:var(--mutedfg);text-decoration:line-through}
+ol.plan{padding-left:20px;margin:0;display:grid;gap:12px;max-width:80ch}
+ol.plan li::marker{font-weight:700;color:var(--accent)}
+@media(max-width:600px){.issues td:first-child,.issues td:last-child{width:auto}.issues thead{display:none}.issues tr{display:grid;padding-block:8px;border-bottom:1px solid var(--border)}.issues td{border:0;padding:2px 0}.tb .end{margin-left:0}.bgrid{grid-template-columns:repeat(2,auto)}.bgrid .h{display:none}}
+</style>
+</head>
+<body class="auto">
+
+<section class="band">
+  <h1>Contrôles Memora</h1>
+  <p class="lede">Revue des onglets, boutons et dropdowns de filtre. <b>Proposition : une seule hauteur de contrôle (32 px dans les barres d'outils), tout ce qui se clique en pilule, des filtres qui affichent un badge quand ils sont actifs, et le vert réservé à la sélection et à l'action principale.</b> Les maquettes ci-dessous sont cliquables.</p>
+</section>
+
+<section class="band">
+  <h2>La barre de filtres des cartes</h2>
+  <p class="lede" style="margin-bottom:20px">Aujourd'hui, rien n'indique qu'un filtre est actif une fois le menu fermé. Après : chaque filtre garde son nom et porte un badge avec le nombre de valeurs cochées. Tri et champs visibles deviennent deux boutons icône à droite, car ce ne sont pas des filtres.</p>
+
+  <p class="lbl"><span class="pill old">Avant</span> rendu actuel, avec Tags et Statut pourtant filtrés</p>
+  <div class="frame">
+    <div class="bar">
+      <div class="o-search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher dans les cartes...</div>
+      <span class="o-trig">Creation recente <svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      <span class="o-trig">Tags <svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      <span class="o-trig">Statut <svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      <span class="o-trig">Faces <svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      <span class="o-trig">Colonnes <svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+    </div>
+  </div>
+
+  <p class="lbl"><span class="pill new">Après</span> ouvrez les menus, cochez, videz</p>
+  <div class="frame" style="padding-bottom:12px">
+    <div class="tb" id="tb">
+      <label class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Rechercher…"></label>
+      <div class="dd" data-dd="tags"></div>
+      <div class="dd" data-dd="status"></div>
+      <div class="dd" data-dd="faces"></div>
+      <button class="clear" id="clearAll" hidden>Effacer les filtres</button>
+      <div class="end">
+        <div class="dd" data-dd="sort"></div>
+        <div class="dd" data-dd="cols"></div>
+      </div>
+    </div>
+    <div class="scroll" style="margin-top:12px">
+      <table class="mini"><thead><tr><th>Recto</th><th>Verso</th><th>Tags</th><th>Statut</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Ce qui coince aujourd'hui</h2>
+  <div class="scroll">
+  <table class="issues">
+    <thead><tr><th>Problème</th><th>Détail</th><th>Où</th></tr></thead>
+    <tbody>
+      <tr><td>Filtres muets</td><td>Le libellé du déclencheur reste « Tags », « Statut », « Faces » quelle que soit la sélection. Impossible de savoir pourquoi la table est vide sans rouvrir chaque menu, et pas de « tout effacer ».</td><td><code>cards/card-filters.tsx</code></td></tr>
+      <tr><td>Quatre hauteurs dans une barre</td><td>Recherche 39 px, déclencheurs 34 px, boutons 36 px, petits boutons 32 px. La barre ne s'aligne pas.</td><td><code>theme.ts</code> sizes, <code>styles.css:783</code></td></tr>
+      <tr><td>Trois rayons qui se croisent</td><td>Déclencheurs et boutons en pilule (999px), recherche en 10 px, panneaux en 0 px. Le panneau carré sous une pilule paraît détaché.</td><td><code>filter-menu.tsx:86</code>, <code>styles.css:233</code></td></tr>
+      <tr><td>Hover vert plein</td><td>Un bouton outline ou ghost devient vert plein avec texte blanc au survol : le vert signifie à la fois « sélectionné », « survolé » et « action ». Un hover doit être plus discret que l'état actif.</td><td><code>button.tsx:91</code>, <code>styles.css:140</code></td></tr>
+      <tr><td>Multi et simple choix identiques</td><td>Tags (multi) et Tri (simple) utilisent la même coche à droite ; la case est masquée. Rien n'indique qu'on peut cocher plusieurs tags.</td><td><code>styles.css:883</code></td></tr>
+      <tr><td>Faces ambigu</td><td>Deux chips « Remplie / Vide » qui se décochent en recliquant : l'état « indifférent » est invisible, et la coche n'apparaît que sur « Remplie ».</td><td><code>card-filters.tsx:132</code></td></tr>
+      <tr><td>Tri et colonnes mélangés aux filtres</td><td>Même style que les filtres alors qu'ils ne réduisent pas les résultats. « Colonnes (2 masquees) » allonge la barre.</td><td><code>card-columns-menu.tsx</code></td></tr>
+      <tr><td>Trois composants d'onglets</td><td><code>.tabs-list</code> (40 px), <code>.modal-tabs-list</code> (38 px), <code>.deck-settings-tabs</code> (42 px), graisse 650, pas de <code>role="tablist"</code> ni <code>aria-selected</code>.</td><td><code>styles.css:738, 1467, 1514</code></td></tr>
+      <tr><td>Styles en double</td><td>Les boutons et le FilterMenu sont définis dans styled-components <em>et</em> dans <code>styles.css</code> (classes legacy). Les deux divergent déjà (hover primaire).</td><td><code>button.tsx</code>, <code>styles.css:97–200, 813–860</code></td></tr>
+      <tr><td>Pas d'état focus</td><td>Aucun <code>:focus-visible</code> sur les déclencheurs, onglets et items de menu ; pas de navigation au clavier dans les panneaux.</td><td>design-system</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="band split">
+  <div>
+    <h2>Trois panneaux, trois comportements</h2>
+    <p class="lede" style="margin-bottom:20px">Le type de choix se voit avant de cliquer.</p>
+    <div class="trio">
+      <div><p class="lbl">Multi-sélection : cases à gauche</p><div class="panel static" id="sTags"></div></div>
+      <div><p class="lbl">Choix unique : coche à droite</p><div class="panel static" id="sSort"></div></div>
+      <div><p class="lbl">Tri-état : segmenté par face</p><div class="panel static" id="sFaces"></div></div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Règles</h3>
+    <ul>
+      <li><b>Déclencheur vide</b> : pilule en pointillé, texte atténué, icône du filtre. Il invite sans peser.</li>
+      <li><b>Déclencheur actif</b> : fond vert pâle, le nom seul (« Tags ») suivi d'un badge avec le nombre de valeurs cochées. Le libellé ne change jamais de largeur selon la valeur.</li>
+      <li><b>Tri</b> : bouton rond, icône ↑↓ seule ; une pastille verte signale un tri autre que celui par défaut, l'info-bulle donne le tri courant.</li>
+      <li><b>Champs visibles</b> : pilule œil barré + nombre de colonnes masquées ; icône seule quand tout est visible.</li>
+      <li><b>Panneau</b> : rayon 12 px, padding 4 px, items de 32 px arrondis 6 px, ouvert à 6 px sous le déclencheur.</li>
+      <li>Recherche interne dès 8 options (tags), compteur et « Effacer » en pied.</li>
+      <li>Le menu multi reste ouvert après un clic ; le menu simple se ferme.</li>
+      <li>Clavier : ↑ ↓ pour se déplacer, Espace pour cocher, Échap pour fermer et rendre le focus.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band split">
+  <div>
+    <h2>Onglets : deux rôles, deux formes</h2>
+    <p class="lede" style="margin-bottom:20px">Soulignés pour naviguer dans une page, segmentés pour basculer une vue locale.</p>
+    <p class="lbl"><span class="pill old">Avant</span> page du deck</p>
+    <div class="frame"><div class="o-tabs"><span class="a">Cartes</span><span>Types de revision</span><span>Statistiques</span></div></div>
+    <p class="lbl"><span class="pill new">Après</span> navigation de page, avec compteurs</p>
+    <div class="frame"><div class="utabs" role="tablist" id="ut"></div><p style="font-size:13px;color:var(--mutedfg);margin:12px 0 0" id="utOut"></p></div>
+    <p class="lbl"><span class="pill new">Après</span> bascule locale (modale carte, paramètres du deck, période des stats)</p>
+    <div class="frame" style="display:grid;gap:14px">
+      <div class="stabs" role="tablist" data-st><button role="tab" aria-selected="true">Contenu</button><button role="tab" aria-selected="false">Historique</button></div>
+      <div class="stabs full" role="tablist" data-st><button role="tab" aria-selected="true">Général</button><button role="tab" aria-selected="false">Faces</button><button role="tab" aria-selected="false" class="danger">Zone sensible</button></div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Règles</h3>
+    <ul>
+      <li><b>Un composant <code>&lt;Tabs variant="line|segmented"&gt;</code></b> remplace <code>.tabs-list</code>, <code>.modal-tabs-list</code> et <code>.deck-settings-tabs</code>.</li>
+      <li>Ligne : 38 px, 14 px, graisse 500 → 600 actif, trait encre de 2 px. C'est aussi ce qu'utilise la maquette de sidebar.</li>
+      <li>Segmenté : 36 px au total (30 px + 3 px de piste), piste et pastille en pilule.</li>
+      <li>Graisse 650 abandonnée : Geist n'a que 500/600/700 chargés, 650 est synthétisé.</li>
+      <li>Sur mobile, les onglets ligne défilent horizontalement au lieu de devenir un dropdown ; on garde le contexte visible.</li>
+      <li><code>role="tablist"</code>, <code>aria-selected</code>, flèches ← →.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band split">
+  <div>
+    <h2>Boutons : le survol reste discret</h2>
+    <p class="lede" style="margin-bottom:20px">Le survol assombrit ou teinte légèrement ; il ne change jamais la couleur de famille.</p>
+    <p class="lbl"><span class="pill old">Avant</span> outline au repos, puis au survol</p>
+    <div class="frame" style="display:flex;gap:10px;flex-wrap:wrap"><span class="o-outline">Exporter</span><span class="o-outline h">Exporter</span></div>
+    <p class="lbl"><span class="pill new">Après</span> survolez</p>
+    <div class="frame scroll">
+      <div class="bgrid">
+        <span class="h"></span><span class="h">md · 36</span><span class="h">sm · 32</span><span class="h">icône</span><span class="h">désactivé</span>
+        <span class="h">Primaire</span><button class="btn b-primary">Nouvelle carte</button><button class="btn sm b-primary">Ajouter</button><button class="btn icon b-primary" aria-label="Ajouter"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn b-primary" disabled>Enregistrer</button>
+        <span class="h">Accent</span><button class="btn b-accent">Réviser 24</button><button class="btn sm b-accent">Réviser</button><button class="btn icon b-accent" aria-label="Lancer"><svg class="ico" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></svg></button><button class="btn b-accent" disabled>Réviser</button>
+        <span class="h">Outline</span><button class="btn b-outline">Exporter</button><button class="btn sm b-outline">Annuler</button><button class="btn icon b-outline" aria-label="Paramètres"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button class="btn b-outline" disabled>Exporter</button>
+        <span class="h">Ghost</span><button class="btn b-ghost">Plus</button><button class="btn sm b-ghost">Trier</button><button class="btn icon b-ghost" aria-label="Menu"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn b-ghost" disabled>Plus</button>
+        <span class="h">Danger</span><button class="btn b-danger">Supprimer</button><button class="btn sm b-danger-ghost">Retirer</button><button class="btn icon b-danger-ghost" aria-label="Supprimer"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button class="btn b-danger" disabled>Supprimer</button>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Règles</h3>
+    <ul>
+      <li><b>Encre</b> pour l'action principale d'un écran (créer, enregistrer). <b>Vert</b> uniquement pour « Réviser » et pour les états sélectionnés.</li>
+      <li>Outline et ghost : survol en <code>--muted</code>, texte encre. Fini le vert plein.</li>
+      <li><b>Pilule partout</b> où l'on clique : boutons, déclencheurs, recherche, onglets segmentés. Un bouton icône est donc un cercle. Seuls les panneaux (12 px) et les lignes de menu (6 px) gardent un rayon fixe.</li>
+      <li>Focus : anneau vert 2 px, décalé de 2 px, sur tous les contrôles.</li>
+      <li>Danger : plein seulement dans la confirmation ; ailleurs en ghost rouge.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Jetons à changer</h2>
+  <div class="scroll">
+  <table class="tok">
+    <thead><tr><th>Jeton</th><th>Aujourd'hui</th><th>Proposé</th><th>Usage</th></tr></thead>
+    <tbody>
+      <tr><td><code>sizes.control</code></td><td class="was">32 / 34 / 36 / 39</td><td>32 · 36</td><td>32 dans les barres d'outils et menus, 36 pour les actions de page et formulaires</td></tr>
+      <tr><td><code>radii.control</code></td><td class="was">999px / 10px</td><td>999px</td><td>boutons, déclencheurs, recherche, onglets segmentés</td></tr>
+      <tr><td><code>radii.popover</code></td><td class="was">0</td><td>12px</td><td>filter-panel, action-menu-panel</td></tr>
+      <tr><td><code>radii.item</code></td><td class="was">0</td><td>6px</td><td>lignes de menu</td></tr>
+      <tr><td><code>sizes.menuItem</code></td><td class="was">28px</td><td>32px</td><td>cible plus confortable, alignée sur la hauteur de contrôle</td></tr>
+      <tr><td><code>fontSizes</code> contrôles</td><td class="was">12px (0.75rem)</td><td>13px</td><td>déclencheurs alignés sur les lignes du menu</td></tr>
+      <tr><td><code>colors.strong</code></td><td>absent</td><td>220 10% 80%</td><td>bordure pointillée, bordure au survol, cases</td></tr>
+      <tr><td>Graisse onglets</td><td class="was">650</td><td>500 / 600</td><td>graisses réellement chargées</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Plan de mise en œuvre</h2>
+  <ol class="plan">
+    <li><b>Jetons</b> dans <code>theme.ts</code> et les variables CSS (tableau ci-dessus), puis supprimer les classes legacy <code>button.primary/outline/ghost-icon</code> et <code>.filter-menu*</code> de <code>styles.css</code> une fois les usages migrés vers <code>&lt;Button&gt;</code>.</li>
+    <li><b><code>Button</code></b> : variantes <code>primary | accent | outline | ghost | danger | danger-ghost</code>, tailles <code>sm | md</code> + prop <code>icon</code>. Hover et focus corrigés.</li>
+    <li><b><code>FilterMenu</code></b> : props <code>icon</code> et <code>count</code> (badge affiché quand &gt; 0). Le composant gère pointillé / actif. Ajouter <code>MenuCheckItem</code>, <code>MenuRadioItem</code>, <code>MenuSearch</code>, <code>MenuFooter</code>.</li>
+    <li><b><code>card-filters.tsx</code></b> : brancher les valeurs actives, ajouter « Effacer les filtres », passer Tri en bouton rond icône et Colonnes en pilule œil barré + nombre masqué, à droite, Faces en segmenté Toutes / Remplie / Vide.</li>
+    <li><b><code>Tabs</code></b> : un composant à deux variantes, migrer deck-page, card-detail-modal, deck settings, stats.</li>
+    <li><b>Accessibilité</b> : rôles ARIA, navigation flèches dans menus et onglets, retour du focus au déclencheur.</li>
+  </ol>
+</section>
+
+<script>
+{
+const svg={
+  check:'<svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  chev:'<svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+  x:'<svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  tag:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1"/></svg>',
+  status:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  faces:'<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M19 8v11a2 2 0 0 1-2 2H8"/></svg>',
+  sort:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
+  cols:'<svg class="ico" viewBox="0 0 24 24"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 5 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6C4.3 8 2.7 10.4 2 12c1 2 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg>',
+  search:'<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+};
+const tags=[['Verbes','hsl(210 80% 58%)',42],['Vocabulaire','hsl(150 55% 40%)',118],['Expressions','hsl(35 90% 52%)',27],['Grammaire','hsl(280 55% 58%)',19],['Faux amis','hsl(355 80% 60%)',8]];
+const statuses=[['new','Nouvelle','hsl(210 80% 58%)'],['learning','En apprentissage','hsl(35 90% 52%)'],['known','Acquise','hsl(150 55% 40%)']];
+const sorts=[['Création','récente'],['Création','ancienne'],['Révision','récente'],['Révision','ancienne']];
+const faces=['Recto','Verso','Exemple'];
+const cols=['Recto','Verso','Exemple','Tags','Statut','Dernière révision'];
+const cards=[['aprender','apprendre','Verbes','learning'],['la mesa','la table','Vocabulaire','known'],['echar de menos','manquer (qqn)','Expressions','new'],['embarazada','enceinte','Faux amis','new'],['ser / estar','être','Grammaire','learning'],['el cuaderno','le cahier','Vocabulaire','new']];
+const st={tags:new Set(['Vocabulaire','Expressions']),status:new Set(['new']),faces:{Exemple:'empty'},sort:2,hidden:new Set(['Exemple','Dernière révision']),open:null,q:''};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const box=on=>`<span class="box">${svg.check}</span>`;
+const tagItems=()=>tags.map(([n,c,k])=>`<button class="item" role="menuitemcheckbox" aria-checked="${st.tags.has(n)}" data-tag="${esc(n)}">${box()}<span class="dot" style="background:${c}"></span>${esc(n)}<span class="k">${k}</span></button>`).join('');
+const tagPanel=()=>`<div class="p-search">${svg.search}<span>Filtrer les tags…</span></div>${tagItems()}<div class="p-foot"><span>${st.tags.size} sélectionné${st.tags.size>1?'s':''}</span><button data-clear="tags">Effacer</button></div>`;
+const statusPanel=()=>statuses.map(([v,l,c])=>`<button class="item" role="menuitemcheckbox" aria-checked="${st.status.has(v)}" data-status="${v}">${box()}<span class="dot" style="background:${c}"></span>${l}</button>`).join('');
+const sortPanel=()=>['Création','Révision'].map(g=>`<div class="p-head">${g}</div>`+sorts.map((s,i)=>s[0]===g?`<button class="item single" role="menuitemradio" aria-checked="${st.sort===i}" data-sort="${i}">${s[1]==='récente'?'Plus récente':'Plus ancienne'}<span class="tick">${svg.check}</span></button>`:'').join('')).join('');
+const facesPanel=()=>faces.map(f=>`<div class="frow"><span>${f}</span><span class="seg">${[['','Toutes'],['filled','Remplie'],['empty','Vide']].map(([v,l])=>`<button aria-pressed="${(st.faces[f]||'')===v}" data-face="${f}" data-v="${v}">${l}</button>`).join('')}</span></div>`).join('');
+const colsPanel=()=>cols.map(c=>`<button class="item" role="menuitemcheckbox" aria-checked="${!st.hidden.has(c)}" data-col="${c}">${box()}${c}</button>`).join('')+'<div class="p-foot"><span></span><button>Réinitialiser les largeurs</button></div>';
+const facesActive=()=>Object.keys(st.faces);
+function trigger(key){
+  const o=st.open===key;
+  if(key==='sort'){const lab=`Tri : ${sorts[st.sort][0].toLowerCase()} ${sorts[st.sort][1]}`;return `<button class="gbtn round${st.sort?' on':''}" aria-expanded="${o}" data-t="sort" aria-label="${lab}" data-tip="${lab}">${svg.sort}${st.sort?'<span class="pip"></span>':''}</button>`}
+  if(key==='cols'){const h=st.hidden.size,lab=h?`${h} champ${h>1?'s':''} masqué${h>1?'s':''}`:'Champs visibles';return `<button class="gbtn${h?' on':' round'}" aria-expanded="${o}" data-t="cols" aria-label="${lab}" data-tip="${lab}">${svg.cols}${h?`<span>${h}</span>`:''}</button>`}
+  const name={tags:'Tags',status:'Statut',faces:'Faces'}[key];
+  const n=key==='tags'?st.tags.size:key==='status'?st.status.size:facesActive().length;
+  const on=n>0;
+  return `<button class="trig${on?' on':''}" aria-expanded="${o}" data-t="${key}">${svg[key]}${name}${on?`<span class="n">${n}</span>`:''}${svg.chev}</button>`;
+}
+const panels={tags:tagPanel,status:statusPanel,faces:facesPanel,sort:sortPanel,cols:colsPanel};
+function render(){
+  document.querySelectorAll('#tb .dd').forEach(d=>{
+    const k=d.dataset.dd;
+    d.innerHTML=trigger(k)+(st.open===k?`<div class="panel${k==='sort'||k==='cols'?' r':''}" role="menu">${panels[k]()}</div>`:'');
+  });
+  const any=st.tags.size||st.status.size||facesActive().length||st.q;
+  document.getElementById('clearAll').hidden=!any;
+  const rows=cards.filter(([r,v,t,s])=>(!st.tags.size||st.tags.has(t))&&(!st.status.size||st.status.has(s))&&(!st.q||(r+v).toLowerCase().includes(st.q.toLowerCase())));
+  document.getElementById('rows').innerHTML=rows.length?rows.map(([r,v,t,s])=>`<tr><td>${esc(r)}</td><td>${esc(v)}</td><td>${esc(t)}</td><td>${statuses.find(x=>x[0]===s)[1]}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--mutedfg)">Aucune carte ne correspond. <button class="clear" data-clear="all" style="height:auto">Effacer les filtres</button></td></tr>';
+  document.getElementById('sTags').innerHTML=tagPanel();
+  document.getElementById('sSort').innerHTML=sortPanel();
+  document.getElementById('sFaces').innerHTML=facesPanel();
+}
+function clear(k){
+  if(k==='tags'||k==='all')st.tags.clear();
+  if(k==='status'||k==='all')st.status.clear();
+  if(k==='faces'||k==='all')st.faces={};
+  if(k==='all'){st.q='';document.getElementById('q').value=''}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-clear],[data-t],[data-tag],[data-status],[data-sort],[data-face],[data-col],#clearAll');
+  if(!t){if(!e.target.closest('.panel')&&st.open){st.open=null;render()}return}
+  if(t.id==='clearAll'){clear('all')}
+  else if(t.dataset.clear){clear(t.dataset.clear);if(t.dataset.clear!=='all'&&t.closest('.trig'))st.open=null}
+  else if(t.dataset.t){st.open=st.open===t.dataset.t?null:t.dataset.t}
+  else if(t.dataset.tag){const s=st.tags,n=t.dataset.tag;s.has(n)?s.delete(n):s.add(n)}
+  else if(t.dataset.status){const s=st.status,n=t.dataset.status;s.has(n)?s.delete(n):s.add(n)}
+  else if(t.dataset.sort){st.sort=+t.dataset.sort;st.open=null}
+  else if(t.dataset.face){t.dataset.v?st.faces[t.dataset.face]=t.dataset.v:delete st.faces[t.dataset.face]}
+  else if(t.dataset.col){const c=t.dataset.col;st.hidden.has(c)?st.hidden.delete(c):(cols.length-st.hidden.size>1&&st.hidden.add(c))}
+  render();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.open){const k=st.open;st.open=null;render();document.querySelector(`[data-t="${k}"]`)?.focus()}});
+document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;render()});
+render();
+const ut=[['Cartes',214],['Types de révision',3],['Statistiques','']];
+const utEl=document.getElementById('ut');
+let cur=0;
+const drawUt=()=>{utEl.innerHTML=ut.map(([l,c],i)=>`<button class="utab" role="tab" aria-selected="${i===cur}" tabindex="${i===cur?0:-1}" data-i="${i}">${l}${c!==''?`<span class="c">${c}</span>`:''}</button>`).join('');document.getElementById('utOut').textContent='Onglet actif : '+ut[cur][0]+'. Flèches ← → pour changer.'};
+utEl.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){cur=+b.dataset.i;drawUt()}});
+utEl.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){cur=(cur+(e.key==='ArrowRight'?1:2))%3;drawUt();utEl.querySelector('[aria-selected=true]').focus()}});
+drawUt();
+document.querySelectorAll('[data-st]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b))}));
+}
+</script>
+</body>
+</html>

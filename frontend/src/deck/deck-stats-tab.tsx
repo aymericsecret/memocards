@@ -53,8 +53,10 @@ export function DeckStatsTab({ deckId }: { deckId: string }) {
         ))}
       </select>
 
-      <div className="modal-tabs-list stats-tabs-list">
+      <div className="modal-tabs-list stats-tabs-list" role="tablist">
         <button
+          role="tab"
+          aria-selected={activeTab === "per-review"}
           className={activeTab === "per-review" ? "modal-tab active" : "modal-tab"}
           onClick={() => setActiveTab("per-review")}
           type="button"
@@ -62,6 +64,8 @@ export function DeckStatsTab({ deckId }: { deckId: string }) {
           <Info size={14} /> Stats
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === "history"}
           className={activeTab === "history" ? "modal-tab active" : "modal-tab"}
           onClick={() => setActiveTab("history")}
           type="button"

@@ -1,8 +1,6 @@
 import { createGlobalStyle } from "styled-components";
 
 export const GlobalStyle = createGlobalStyle`
-  @import url("https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap");
-
   :root {
     --background: 40 20% 99%;
     --foreground: 220 15% 22%;
@@ -17,6 +15,7 @@ export const GlobalStyle = createGlobalStyle`
     --accent-foreground: 0 0% 100%;
     --destructive: 0 75% 55%;
     --border: 220 13% 91%;
+    --border-strong: 220 10% 80%;
     --input: 220 13% 91%;
     --ring: 220 15% 22%;
     --radius: 0.75rem;

@@ -1,9 +1,8 @@
-import { ArrowLeft, BookOpen, LogOut, Save } from "lucide-react";
+import { LogOut, Save } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import styled from "styled-components";
 import { Button, Field } from "../design-system";
 import { api } from "../shared/api";
-import { navigate } from "../shared/navigation";
 import { useAuth } from "./auth-context";
 import type { AuthUser } from "./types";
 
@@ -67,19 +66,6 @@ export function AccountPage() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <div className="brand">
-            <div className="brand-icon">
-              <BookOpen size={16} />
-            </div>
-            <h1>Memora</h1>
-          </div>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Retour">
-            <ArrowLeft size={18} />
-          </Button>
-        </div>
-      </header>
 
       <Main className="container">
         <Heading>
@@ -150,7 +136,7 @@ export function AccountPage() {
 const Main = styled.main`
   display: grid;
   gap: 24px;
-  padding: 40px 0;
+  padding-block: 40px;
 `;
 
 const Heading = styled.div`

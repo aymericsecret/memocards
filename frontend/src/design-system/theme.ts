@@ -11,8 +11,11 @@ export const theme = {
     mutedForeground: "hsl(220 9% 46%)",
     accent: "hsl(150 55% 40%)",
     accentForeground: "hsl(0 0% 100%)",
+    accentSoft: "hsl(150 55% 40% / 0.1)",
+    accentBorder: "hsl(150 55% 40% / 0.35)",
     destructive: "hsl(0 75% 55%)",
     border: "hsl(220 13% 91%)",
+    borderStrong: "hsl(220 10% 80%)",
     input: "hsl(220 13% 91%)",
     ring: "hsl(220 15% 22%)"
   },
@@ -23,6 +26,7 @@ export const theme = {
   fontSizes: {
     xs: "0.68rem",
     sm: "0.75rem",
+    control: "0.8125rem",
     md: "0.875rem",
     base: "1rem",
     lg: "1.15rem",
@@ -33,7 +37,7 @@ export const theme = {
     controlMd: "36px",
     iconButton: "36px",
     input: "39px",
-    menuItem: "28px"
+    menuItem: "32px"
   },
   space: {
     0: "0",
@@ -55,7 +59,9 @@ export const theme = {
     sm: "0.5rem",
     md: "0.75rem",
     lg: "1rem",
-    pill: "999px"
+    pill: "999px",
+    popover: "12px",
+    menuItem: "6px"
   },
   shadows: {
     popover: "0 18px 48px -20px hsl(220 15% 22% / 0.28)",

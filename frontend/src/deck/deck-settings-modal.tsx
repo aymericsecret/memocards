@@ -73,8 +73,10 @@ export function DeckSettingsModal({ deck, isOpen, onClose }: DeckSettingsModalPr
       </ModalHeader>
 
       <div className="deck-settings-scroll">
-        <div className="modal-tabs-list deck-settings-tabs">
+        <div className="modal-tabs-list deck-settings-tabs" role="tablist">
           <button
+            role="tab"
+            aria-selected={activeTab === "retention"}
             className={activeTab === "retention" ? "modal-tab active" : "modal-tab"}
             onClick={() => setActiveTab("retention")}
             type="button"
@@ -82,6 +84,8 @@ export function DeckSettingsModal({ deck, isOpen, onClose }: DeckSettingsModalPr
             <SlidersHorizontal size={14} /> Retention
           </button>
           <button
+            role="tab"
+            aria-selected={activeTab === "sides"}
             className={activeTab === "sides" ? "modal-tab active" : "modal-tab"}
             onClick={() => setActiveTab("sides")}
             type="button"
@@ -89,6 +93,8 @@ export function DeckSettingsModal({ deck, isOpen, onClose }: DeckSettingsModalPr
             <CreditCard size={14} /> Faces
           </button>
           <button
+            role="tab"
+            aria-selected={activeTab === "delete"}
             className={activeTab === "delete" ? "modal-tab active" : "modal-tab danger-tab"}
             onClick={() => setActiveTab("delete")}
             type="button"
