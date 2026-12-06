@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ActionMenu, ActionMenuItem, Button, ConfirmDialog } from "../design-system";
-import { navigate } from "../shared/navigation";
+import { navigate, reviewPath } from "../shared/navigation";
 import type { ReviewType, SideTemplate, Tag } from "../shared/types";
 import { NewReviewTypeModal } from "./new-review-type-modal";
 import {
@@ -71,9 +71,7 @@ export function ReviewTypesTab({ deckId, reviewTypes, tags, templates }: ReviewT
 
   const startReview = (reviewType: ReviewType) => {
     const selected = selectionMap[reviewType.id] ?? [];
-    const query = new URLSearchParams();
-    if (selected.length > 0) query.set("groups", selected.join(","));
-    navigate(`/review-type/${reviewType.id}${query.toString() ? `?${query.toString()}` : ""}`);
+    navigate(reviewPath(reviewType.deckId, reviewType.id, selected));
   };
 
   const deleteSelectedReviewType = async () => {

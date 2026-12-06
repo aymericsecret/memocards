@@ -8,7 +8,7 @@ import { useCardDetailQuery, useUpdateCardMutation } from "./card-queries";
 interface CardDetailModalProps {
   allTags?: Tag[];
   cardId: string | null;
-  deckId?: string;
+  deckId: string;
   onClose: () => void;
 }
 
@@ -22,7 +22,7 @@ const stateLabels = ["Nouvelle", "En apprentissage", "En revision", "Reapprentis
 const ratingLabels = ["", "A revoir", "Difficile", "Bien", "Facile"];
 
 export function CardDetailModal({ allTags = [], cardId, deckId, onClose }: CardDetailModalProps) {
-  const detailQuery = useCardDetailQuery(cardId);
+  const detailQuery = useCardDetailQuery(deckId, cardId);
   const card = detailQuery.data ?? null;
 
   if (!cardId) return null;
@@ -48,12 +48,12 @@ function CardDetailContent({
 }: {
   allTags: Tag[];
   card: CardDetail;
-  deckId?: string;
+  deckId: string;
 }) {
   const [activeTab, setActiveTab] = useState<"card" | "stats">("card");
   const [isEditing, setIsEditing] = useState(false);
   const [sideValues, setSideValues] = useState<Record<number, string>>({});
-  const updateCardMutation = useUpdateCardMutation(deckId ?? "");
+  const updateCardMutation = useUpdateCardMutation(deckId);
   const lastReview = card.lastReview
     ? new Date(card.lastReview).toLocaleString("fr-FR", {
         day: "numeric",

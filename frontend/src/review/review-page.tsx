@@ -38,24 +38,25 @@ const ratingActions: Array<{
   { className: "rating-easy", icon: Zap, label: "Facile", rating: 4 }
 ];
 
-export function ReviewPage({ reviewTypeId }: { reviewTypeId: string }) {
+export function ReviewPage({ deckId, reviewTypeId }: { deckId: string; reviewTypeId: string }) {
   const groups = new URLSearchParams(window.location.search).get("groups");
-  const reviewTypeQuery = useReviewTypeQuery(reviewTypeId);
+  const reviewTypeQuery = useReviewTypeQuery(deckId, reviewTypeId);
   const reviewType = reviewTypeQuery.data ?? null;
-  const deckQuery = useDeckQuery(reviewType?.deckId ?? null);
+  const deckQuery = useDeckQuery(deckId);
   const deck = deckQuery.data ?? null;
   const [sessionStartedAt] = useState(() => new Date().toISOString());
   const [excludedCardIds, setExcludedCardIds] = useState<string[]>([]);
   const [sessionCards, setSessionCards] = useState<ReviewCard[]>([]);
   const [sessionTotalCount, setSessionTotalCount] = useState<number | null>(null);
   const cardsQuery = useDueReviewCardsQuery(
+    deckId,
     reviewTypeId,
     groups,
     sessionStartedAt,
     excludedCardIds
   );
-  const submitReviewMutation = useSubmitReviewMutation(reviewTypeId, reviewType?.deckId ?? null);
-  const updateCardMutation = useUpdateCardMutation(reviewType?.deckId ?? "");
+  const submitReviewMutation = useSubmitReviewMutation(deckId, reviewTypeId);
+  const updateCardMutation = useUpdateCardMutation(deckId);
   const [reviewedCardIds, setReviewedCardIds] = useState<string[]>([]);
   const [revealed, setRevealed] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -93,7 +94,7 @@ export function ReviewPage({ reviewTypeId }: { reviewTypeId: string }) {
     : null;
   const totalDue = sessionTotalCount ?? cardsQuery.data?.totalCount ?? 0;
   const reviewedCount = reviewedCardIds.length;
-  const backPath = reviewType?.deckId ? `/deck/${reviewType.deckId}` : "/";
+  const backPath = `/deck/${deckId}`;
 
   const finish = () => {
     setFinished(true);

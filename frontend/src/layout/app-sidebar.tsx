@@ -15,7 +15,7 @@ import {
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useCreateDeckMutation, useDecksQuery } from "../deck/deck-queries";
 import { NewDeckModal } from "../deck/new-deck-modal";
-import { navigate, type Route } from "../shared/navigation";
+import { navigate, reviewPath, type Route } from "../shared/navigation";
 import type { DeckSummary } from "../shared/types";
 
 const COLLAPSED_KEY = "memocards:sidebar-collapsed";
@@ -101,7 +101,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const decks = decksQuery.data ?? [];
 
   const activeDeckId = route.name === "deck" ? route.deckId : null;
-  const activeReviewTypeId = route.name === "reviewType" ? route.reviewTypeId : null;
+  const activeReviewTypeId = route.name === "review" ? route.reviewTypeId : null;
   const activeReviewDeckId = activeReviewTypeId
     ? decks.find((deck) => deck.reviewTypes.some((rt) => rt.id === activeReviewTypeId))?.id ?? null
     : null;
@@ -265,7 +265,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
                           reviewType.id === activeReviewTypeId ? "sidebar-row sub active" : "sidebar-row sub"
                         }
                         key={reviewType.id}
-                        onClick={() => go(`/review-type/${reviewType.id}`)}
+                        onClick={() => go(reviewPath(deck.id, reviewType.id))}
                         type="button"
                       >
                         <Play size={13} />

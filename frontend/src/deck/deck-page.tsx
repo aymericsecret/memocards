@@ -14,7 +14,7 @@ import { NewCardModal } from "../cards/new-card-modal";
 import { ActionMenu, ActionMenuItem, Button, ConfirmDialog } from "../design-system";
 import { ReviewTypesTab } from "../review/review-types-tab";
 import { useReviewTypesQuery } from "../review/review-type-queries";
-import { navigate } from "../shared/navigation";
+import { navigate, reviewPath } from "../shared/navigation";
 import type { CardRow, SideTemplate } from "../shared/types";
 import { SidebarToggle } from "../layout/app-sidebar";
 import { DeckActionsMenu } from "./deck-actions-menu";
@@ -216,7 +216,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
       <Button
         className="deck-start-review"
         disabled={favoriteReviewType.dueCount === 0}
-        onClick={() => navigate(`/review-type/${favoriteReviewType.id}`)}
+        onClick={() => navigate(reviewPath(deckId, favoriteReviewType.id))}
       >
         <Play size={16} fill="currentColor" />
         <span className="review-button-label">Reviser</span>
@@ -228,7 +228,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
             <ActionMenuItem
               disabled={reviewType.dueCount === 0}
               key={reviewType.id}
-              onClick={() => navigate(`/review-type/${reviewType.id}`)}
+              onClick={() => navigate(reviewPath(deckId, reviewType.id))}
             >
               <Play size={14} fill="currentColor" />
               <span className="review-type-menu-label">{reviewType.name}</span>
