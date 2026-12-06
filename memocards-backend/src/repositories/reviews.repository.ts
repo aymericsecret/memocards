@@ -1,6 +1,14 @@
-import { Container, Service } from "typedi";
-import { Database } from "../database.js";
-import { cardFromDb, cardToDb, Rating, reviewCard, State } from "../fsrs.js";
+import type { Database } from "../database.js";
+import { NotFoundError } from "../errors.js";
+import {
+  appendRecentRating,
+  cardFromDb,
+  cardToDb,
+  computeLearningStatus,
+  Rating,
+  reviewCard,
+  State
+} from "../fsrs.js";
 
 export interface SubmitReviewInput {
   cardId: string;
@@ -10,6 +18,7 @@ export interface SubmitReviewInput {
 
 interface ReviewTypeRow {
   request_retention: number;
+  card_in_deck: boolean;
 }
 
 interface ReviewTypeCardRow {
@@ -26,30 +35,33 @@ interface ReviewTypeCardRow {
   recent_ratings: number[];
 }
 
-@Service()
+/** Records a rating: updates the FSRS state of the card for the review type and logs it. */
 export class ReviewsRepository {
-  private readonly database: Database;
+  constructor(private readonly database: Database) {}
 
-  constructor() {
-    this.database = Container.get(Database);
-  }
-
-  async submit(input: SubmitReviewInput) {
+  async submit(deckId: string, input: SubmitReviewInput) {
     const now = new Date();
 
     return this.database.transaction(async (client) => {
       const reviewTypeResult = await client.query<ReviewTypeRow>(
         `
-        select request_retention
-        from review_types
-        where id = $1::uuid
+        select
+          rt.request_retention,
+          exists (
+            select 1 from cards c where c.id = $2::uuid and c.deck_id = rt.deck_id
+          ) as card_in_deck
+        from review_types rt
+        where rt.id = $1::uuid and rt.deck_id = $3::uuid
         `,
-        [input.reviewTypeId]
+        [input.reviewTypeId, input.cardId, deckId]
       );
 
       const reviewType = reviewTypeResult.rows[0];
       if (!reviewType) {
-        throw new Error("Review type not found");
+        throw new NotFoundError("Review type not found");
+      }
+      if (!reviewType.card_in_deck) {
+        throw new NotFoundError("Card not found");
       }
 
       const stateResult = await client.query<ReviewTypeCardRow>(
@@ -105,10 +117,8 @@ export class ReviewsRepository {
         reviewType.request_retention
       );
       const updated = cardToDb(result.card);
-      const recentRatings = [...previous.recent_ratings, input.rating].slice(-3);
-      const hasRecentStruggle = recentRatings.some((rating) => rating === 1 || rating === 2);
-      const learningStatus =
-        updated.state === State.Review && !hasRecentStruggle ? "known" : "learning";
+      const recentRatings = appendRecentRating(previous.recent_ratings, input.rating);
+      const learningStatus = computeLearningStatus(updated.state, recentRatings);
 
       const upsertResult = await client.query<{ id: string }>(
         `

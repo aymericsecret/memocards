@@ -1,15 +1,15 @@
-import "reflect-metadata";
-import { Container } from "typedi";
+import { createContext } from "./context.js";
 import { Database } from "./database.js";
 import { env, parseEnv } from "./env.js";
 import { buildServer } from "./server.js";
 
 parseEnv();
-const app = await buildServer();
+const database = new Database(env.DATABASE_URL);
+const app = await buildServer(createContext(database));
 
 const shutdown = async () => {
   await app.close();
-  await Container.get(Database).close();
+  await database.close();
 };
 
 process.on("SIGINT", () => {

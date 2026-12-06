@@ -1,38 +1,34 @@
-import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
-import type { FastifyReply, FastifyRequest } from "fastify";
-import { Container } from "typedi";
+import { createHmac, pbkdf2, randomBytes, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import type { FastifyRequest } from "fastify";
 import { env } from "./env.js";
-import { UsersRepository } from "./repositories/users.repository.js";
+import { UnauthorizedError } from "./errors.js";
+
+const pbkdf2Async = promisify(pbkdf2);
 
 const passwordIterations = 120_000;
 const passwordKeyLength = 32;
 const passwordDigest = "sha256";
 const tokenLifetimeMs = 1000 * 60 * 60 * 24 * 7;
 
-declare module "fastify" {
-  interface FastifyRequest {
-    userId: string;
-  }
-}
-
 function sign(value: string) {
-  return createHmac("sha256", env.AUTH_TOKEN_SECRET).update(value).digest("base64url");
+  return createHmac("sha256", env.AUTH_TOKEN_SECRET).update(value).digest();
 }
 
-export function hashPassword(password: string) {
+export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("base64url");
-  const hash = pbkdf2Sync(
+  const hash = await pbkdf2Async(
     password,
     salt,
     passwordIterations,
     passwordKeyLength,
     passwordDigest
-  ).toString("base64url");
+  );
 
-  return `pbkdf2:${passwordIterations}:${salt}:${hash}`;
+  return `pbkdf2:${passwordIterations}:${salt}:${hash.toString("base64url")}`;
 }
 
-export function verifyPassword(password: string, passwordHash: string) {
+export async function verifyPassword(password: string, passwordHash: string) {
   const [algorithm, iterationsValue, salt, expectedHash] = passwordHash.split(":");
   const iterations = Number(iterationsValue);
 
@@ -40,68 +36,62 @@ export function verifyPassword(password: string, passwordHash: string) {
     return false;
   }
 
-  const actual = pbkdf2Sync(password, salt, iterations, passwordKeyLength, passwordDigest);
+  const actual = await pbkdf2Async(password, salt, iterations, passwordKeyLength, passwordDigest);
   const expected = Buffer.from(expectedHash, "base64url");
 
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function createAuthToken(userId: string) {
+export function createAuthToken(userId: string, now = Date.now()) {
   const payload = Buffer.from(
     JSON.stringify({
-      exp: Date.now() + tokenLifetimeMs,
+      exp: now + tokenLifetimeMs,
       sub: userId
     })
   ).toString("base64url");
-  const signature = sign(payload);
 
-  return `${payload}.${signature}`;
+  return `${payload}.${sign(payload).toString("base64url")}`;
 }
 
-export function verifyAuthToken(token: string) {
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature || sign(payload) !== signature) return null;
+/** Returns the user id carried by a valid, unexpired token, or null. */
+export function verifyAuthToken(token: string, now = Date.now()) {
+  const [payload, signature, ...rest] = token.split(".");
+  if (!payload || !signature || rest.length > 0) return null;
+
+  const expected = sign(payload);
+  const actual = Buffer.from(signature, "base64url");
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
 
   try {
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-      exp?: number;
-      sub?: string;
+      exp?: unknown;
+      sub?: unknown;
     };
 
-    if (!decoded.sub || !decoded.exp || decoded.exp < Date.now()) return null;
+    if (typeof decoded.sub !== "string" || typeof decoded.exp !== "number") return null;
+    if (decoded.exp < now) return null;
     return decoded.sub;
   } catch {
     return null;
   }
 }
 
-export async function authenticateRequest(request: FastifyRequest, reply: FastifyReply) {
+/**
+ * preHandler: requires a valid bearer token whose user still exists,
+ * and exposes its id as `request.userId`.
+ */
+export async function authenticate(request: FastifyRequest) {
   const authorization = request.headers.authorization;
   const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
   const userId = token ? verifyAuthToken(token) : null;
 
   if (!userId) {
-    if (env.NODE_ENV !== "production") {
-      request.userId = env.DEFAULT_USER_ID;
-      return;
-    }
-
-    await reply.status(401).send({
-      error: "Unauthorized",
-      message: "Authentication required"
-    });
-    return;
+    throw new UnauthorizedError();
   }
 
-  const repository = Container.get(UsersRepository);
-  const user = await repository.findById(userId);
-
+  const user = await request.server.ctx.users.findById(userId);
   if (!user) {
-    await reply.status(401).send({
-      error: "Unauthorized",
-      message: "Invalid authentication token"
-    });
-    return;
+    throw new UnauthorizedError("Invalid authentication token");
   }
 
   request.userId = userId;

@@ -1,15 +1,18 @@
-import { Pool, type PoolClient, type QueryResultRow } from "pg";
-import { Service } from "typedi";
-import { env } from "./env.js";
+import pg, { type PoolClient, type QueryResult, type QueryResultRow } from "pg";
 
-@Service()
+/** Anything that runs a parameterized query: the Database or a transaction client. */
+export interface Queryable {
+  query<T extends QueryResultRow = QueryResultRow>(
+    text: string,
+    values?: unknown[]
+  ): Promise<QueryResult<T>>;
+}
+
 export class Database {
-  private readonly pool: Pool;
+  private readonly pool: pg.Pool;
 
-  constructor() {
-    this.pool = new Pool({
-      connectionString: env.DATABASE_URL
-    });
+  constructor(connectionString: string) {
+    this.pool = new pg.Pool({ connectionString });
   }
 
   async healthcheck() {
