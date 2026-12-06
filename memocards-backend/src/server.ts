@@ -1,32 +1,35 @@
 import cors from "@fastify/cors";
 import Fastify from "fastify";
 import { ZodError } from "zod";
-import { authenticateRequest } from "./auth.js";
+import { requireDeckAccess } from "./access.js";
+import { authenticate } from "./auth.js";
+import type { AppContext } from "./context.js";
 import { env } from "./env.js";
+import { statusLabel } from "./errors.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerCardRoutes } from "./routes/cards.js";
-import { registerDeckRoutes } from "./routes/decks.js";
+import { registerDeckCollectionRoutes, registerDeckRoutes } from "./routes/decks.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import {
-  registerPublicDeckShareRoutes,
-  registerPublicMarkdownRoutes
+  registerDeckShareRoutes,
+  registerPublicShareExportRoutes
 } from "./routes/public-deck-shares.js";
 import { registerReviewTypeRoutes } from "./routes/review-types.js";
+import { registerTagRoutes } from "./routes/tags.js";
 
-export async function buildServer() {
+export async function buildServer(ctx: AppContext) {
   const app = Fastify({
     logger: env.NODE_ENV !== "test"
   });
   const allowedOrigins = new Set(env.CORS_ALLOWED_ORIGINS);
 
+  app.decorate("ctx", ctx);
+  app.decorateRequest("userId", "");
+  app.decorateRequest("deckId", "");
+
   await app.register(cors, {
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin)) {
-        callback(null, true);
-        return;
-      }
-
-      callback(null, false);
+      callback(null, !origin || allowedOrigins.has(origin));
     },
     credentials: true
   });
@@ -41,15 +44,11 @@ export async function buildServer() {
       return;
     }
 
-    const maybeHttpError = error as Error & { statusCode?: number };
-    if (
-      typeof maybeHttpError.statusCode === "number" &&
-      maybeHttpError.statusCode >= 400 &&
-      maybeHttpError.statusCode < 500
-    ) {
-      void reply.status(maybeHttpError.statusCode).send({
-        error: maybeHttpError.statusCode === 404 ? "Not Found" : "Bad Request",
-        message: maybeHttpError.message
+    const { statusCode, message } = error as { statusCode?: unknown; message?: string };
+    if (typeof statusCode === "number" && statusCode >= 400 && statusCode < 500) {
+      void reply.status(statusCode).send({
+        error: statusLabel(statusCode),
+        message
       });
       return;
     }
@@ -62,15 +61,26 @@ export async function buildServer() {
   });
 
   await app.register(registerHealthRoutes);
-  await app.register(registerPublicMarkdownRoutes);
+  await app.register(registerPublicShareExportRoutes);
   await app.register(registerAuthRoutes, { prefix: "/api" });
+
   await app.register(
     async (api) => {
-      api.addHook("preHandler", authenticateRequest);
-      await api.register(registerDeckRoutes);
-      await api.register(registerCardRoutes);
-      await api.register(registerPublicDeckShareRoutes);
-      await api.register(registerReviewTypeRoutes);
+      api.addHook("preHandler", authenticate);
+      await api.register(registerDeckCollectionRoutes);
+
+      // Everything below belongs to a deck: one access check covers it all.
+      await api.register(
+        async (deck) => {
+          deck.addHook("preHandler", requireDeckAccess);
+          await deck.register(registerDeckRoutes);
+          await deck.register(registerCardRoutes);
+          await deck.register(registerTagRoutes);
+          await deck.register(registerReviewTypeRoutes);
+          await deck.register(registerDeckShareRoutes);
+        },
+        { prefix: "/decks/:deckId" }
+      );
     },
     { prefix: "/api" }
   );

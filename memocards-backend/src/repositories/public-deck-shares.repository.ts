@@ -1,14 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { Container, Service } from "typedi";
-import { Database } from "../database.js";
+import type { Database } from "../database.js";
+import { NotFoundError } from "../errors.js";
 
 export interface CreatePublicDeckShareInput {
   createdAfter: string | null;
-  deckId: string;
   mode: "ai" | "people";
-  reviewTypeId: string | null;
+  reviewTypeId: string;
   sidePositions: number[];
-  userId: string;
 }
 
 interface ShareRow {
@@ -48,40 +46,19 @@ export interface PublicDeckShareExport {
   reviewTypeName: string | null;
 }
 
-@Service()
+/**
+ * Public, token-addressed exports of a deck's known cards.
+ * Management methods are scoped to the deck; `getExport` is the anonymous read by token.
+ */
 export class PublicDeckSharesRepository {
-  private readonly database: Database;
+  constructor(private readonly database: Database) {}
 
-  constructor() {
-    this.database = Container.get(Database);
-  }
-
-  async create(input: CreatePublicDeckShareInput) {
-    const ownershipResult = await this.database.query<{ id: string }>(
-      `
-      select id
-      from decks
-      where id = $1::uuid
-        and user_id = $2::uuid
-      `,
-      [input.deckId, input.userId]
+  async create(deckId: string, input: CreatePublicDeckShareInput) {
+    const reviewTypeResult = await this.database.query(
+      `select 1 from review_types where id = $1::uuid and deck_id = $2::uuid`,
+      [input.reviewTypeId, deckId]
     );
-
-    if (!ownershipResult.rows[0]) return null;
-
-    if (input.reviewTypeId) {
-      const reviewTypeResult = await this.database.query<{ id: string }>(
-        `
-        select id
-        from review_types
-        where id = $1::uuid
-          and deck_id = $2::uuid
-        `,
-        [input.reviewTypeId, input.deckId]
-      );
-
-      if (!reviewTypeResult.rows[0]) return null;
-    }
+    if (reviewTypeResult.rowCount === 0) throw new NotFoundError("Review type not found");
 
     const token = randomBytes(24).toString("base64url");
     const result = await this.database.query<ShareRow>(
@@ -111,7 +88,7 @@ export class PublicDeckSharesRepository {
         updated_at
       `,
       [
-        input.deckId,
+        deckId,
         input.reviewTypeId,
         token,
         input.mode,
@@ -123,7 +100,7 @@ export class PublicDeckSharesRepository {
     return this.toShare(result.rows[0]);
   }
 
-  async listByDeck(deckId: string, userId: string) {
+  async listByDeck(deckId: string) {
     const result = await this.database.query<ShareRow>(
       `
       select
@@ -138,32 +115,28 @@ export class PublicDeckSharesRepository {
         pds.created_at,
         pds.updated_at
       from public_deck_shares pds
-      join decks d on d.id = pds.deck_id
       left join review_types rt on rt.id = pds.review_type_id
       where pds.deck_id = $1::uuid
-        and d.user_id = $2::uuid
       order by pds.created_at desc
       `,
-      [deckId, userId]
+      [deckId]
     );
 
     return result.rows.map((row) => this.toShare(row));
   }
 
-  async delete(shareId: string, userId: string) {
+  async delete(deckId: string, shareId: string) {
     const result = await this.database.query<{ id: string }>(
       `
-      delete from public_deck_shares pds
-      using decks d
-      where pds.deck_id = d.id
-        and pds.id = $1::uuid
-        and d.user_id = $2::uuid
-      returning pds.id
+      delete from public_deck_shares
+      where id = $1::uuid and deck_id = $2::uuid
+      returning id
       `,
-      [shareId, userId]
+      [shareId, deckId]
     );
 
-    return result.rows[0] ?? null;
+    if (!result.rows[0]) throw new NotFoundError("Share not found");
+    return { id: shareId };
   }
 
   async getExport(token: string): Promise<PublicDeckShareExport | null> {

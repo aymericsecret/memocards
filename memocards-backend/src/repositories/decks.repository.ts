@@ -1,25 +1,17 @@
-import { Container, Service } from "typedi";
-import { Database } from "../database.js";
+import type { Database } from "../database.js";
+import { NotFoundError } from "../errors.js";
+import { cardEligibleSql, reviewGroupSql } from "../review-groups.js";
 
 export interface CreateDeckInput {
-  userId: string;
   name: string;
   description?: string | null;
   sideLabels: string[];
 }
 
 export interface UpdateDeckInput {
-  deckId: string;
-  userId: string;
   name: string;
   description?: string | null;
   requestRetention: number;
-}
-
-export interface UpdateDeckSideTemplatesInput {
-  deckId: string;
-  userId: string;
-  sideLabels: string[];
 }
 
 interface DeckRow {
@@ -78,74 +70,38 @@ interface DeckReviewHistoryRow {
   easy: string;
 }
 
-@Service()
 export class DecksRepository {
-  private readonly database: Database;
+  constructor(private readonly database: Database) {}
 
-  constructor() {
-    this.database = Container.get(Database);
-  }
-
-  async ensureUser(userId: string) {
-    await this.database.query(
-      `
-      insert into users (id, email, display_name)
-      values ($1::uuid, 'local@memocards.dev', 'Local user')
-      on conflict (id) do nothing
-      `,
-      [userId]
+  /** Single authorization rule for everything that lives in a deck. */
+  async canAccess(deckId: string, userId: string) {
+    const result = await this.database.query(
+      `select 1 from decks where id = $1::uuid and user_id = $2::uuid`,
+      [deckId, userId]
     );
+    return result.rowCount === 1;
   }
 
   async listDecks(userId: string) {
-    await this.ensureUser(userId);
-
     const result = await this.database.query<DeckRow>(
       `
-      with review_type_cards_scoped as (
+      with user_decks as (
+        select *
+        from decks
+        where user_id = $1::uuid
+      ),
+      review_type_cards_scoped as (
         select
           rt.id as review_type_id,
           c.id as card_id,
           rtc.id as rtc_id,
           rtc.due,
-          case
-            when rtc.id is null then 'new'
-            when rtc.due <= now() then 'now'
-            when rtc.due <= now() + interval '1 hour' then 'in1h'
-            when rtc.due <= now() + interval '24 hours' then 'in24h'
-            when rtc.due <= now() + interval '48 hours' then 'tomorrow'
-            when rtc.due <= now() + interval '7 days' then 'inWeek'
-            else 'later'
-          end as review_group
-        from review_types rt
+          ${reviewGroupSql("rtc")} as review_group
+        from user_decks d
+        join review_types rt on rt.deck_id = d.id
         join cards c
           on c.deck_id = rt.deck_id
-         and (
-           rt.tag_id is null
-           or exists (
-             select 1
-             from card_tags ct
-             where ct.card_id = c.id
-               and ct.tag_id = rt.tag_id
-           )
-         )
-         and exists (
-           select 1
-           from card_sides front_side
-           where front_side.card_id = c.id
-             and front_side.position = rt.front_side_position
-             and btrim(front_side.content) <> ''
-         )
-         and (
-           rt.back_side_position is null
-           or exists (
-             select 1
-             from card_sides back_side
-             where back_side.card_id = c.id
-               and back_side.position = rt.back_side_position
-               and btrim(back_side.content) <> ''
-           )
-         )
+         and ${cardEligibleSql("rt", "c")}
         left join review_type_cards rtc
           on rtc.review_type_id = rt.id
          and rtc.card_id = c.id
@@ -172,9 +128,25 @@ export class DecksRepository {
           count(scoped.card_id) filter (where scoped.review_group = 'tomorrow') as tomorrow_count,
           count(scoped.card_id) filter (where scoped.review_group = 'inWeek') as in_week_count,
           count(scoped.card_id) filter (where scoped.review_group = 'later') as later_count
-        from review_types rt
+        from user_decks d
+        join review_types rt on rt.deck_id = d.id
         left join review_type_cards_scoped scoped on scoped.review_type_id = rt.id
         group by rt.id
+      ),
+      deck_card_stats as (
+        select
+          d.id as deck_id,
+          count(c.id) as total_cards,
+          (
+            select max(rtc.last_review)
+            from review_types favorite_rt
+            join review_type_cards rtc on rtc.review_type_id = favorite_rt.id
+            where favorite_rt.deck_id = d.id
+              and favorite_rt.is_favorite
+          ) as last_review
+        from user_decks d
+        left join cards c on c.deck_id = d.id
+        group by d.id
       )
       select
         d.id,
@@ -183,59 +155,51 @@ export class DecksRepository {
         d.request_retention,
         d.created_at,
         d.updated_at,
-        count(distinct c.id) as total_cards,
+        stats.total_cards,
         coalesce(
           (
-            select favorite_rtc_counts.due_count
-            from review_types_with_counts favorite_rtc_counts
-            where favorite_rtc_counts.deck_id = d.id
-              and favorite_rtc_counts.is_favorite
+            select favorite_counts.due_count
+            from review_types_with_counts favorite_counts
+            where favorite_counts.deck_id = d.id
+              and favorite_counts.is_favorite
           ),
           0
         ) as due_cards,
-        max(rtc.last_review) as last_review,
+        stats.last_review,
         coalesce(
           (
             select jsonb_agg(
               jsonb_build_object(
-                'id', rtc_counts.id,
-                'name', rtc_counts.name,
-                'deckId', rtc_counts.deck_id,
-                'frontSidePosition', rtc_counts.front_side_position,
-                'backSidePosition', rtc_counts.back_side_position,
-                'requestRetention', rtc_counts.request_retention,
-                'tagId', rtc_counts.tag_id,
-                'isFavorite', rtc_counts.is_favorite,
-                'dueCount', rtc_counts.due_count,
-                'totalCards', rtc_counts.total_cards,
+                'id', rt_counts.id,
+                'name', rt_counts.name,
+                'deckId', rt_counts.deck_id,
+                'frontSidePosition', rt_counts.front_side_position,
+                'backSidePosition', rt_counts.back_side_position,
+                'requestRetention', rt_counts.request_retention,
+                'tagId', rt_counts.tag_id,
+                'isFavorite', rt_counts.is_favorite,
+                'dueCount', rt_counts.due_count,
+                'totalCards', rt_counts.total_cards,
                 'groups', jsonb_build_object(
-                  'new', rtc_counts.new_count,
-                  'now', rtc_counts.now_count,
-                  'in1h', rtc_counts.in1h_count,
-                  'in24h', rtc_counts.in24h_count,
-                  'tomorrow', rtc_counts.tomorrow_count,
-                  'inWeek', rtc_counts.in_week_count,
-                  'later', rtc_counts.later_count
+                  'new', rt_counts.new_count,
+                  'now', rt_counts.now_count,
+                  'in1h', rt_counts.in1h_count,
+                  'in24h', rt_counts.in24h_count,
+                  'tomorrow', rt_counts.tomorrow_count,
+                  'inWeek', rt_counts.in_week_count,
+                  'later', rt_counts.later_count
                 )
               )
-              order by rtc_counts.created_at
+              order by rt_counts.created_at
             )
-            from review_types_with_counts rtc_counts
-            where rtc_counts.deck_id = d.id
+            from review_types_with_counts rt_counts
+            where rt_counts.deck_id = d.id
           ),
           '[]'::jsonb
         ) as review_types
-      from decks d
-      left join cards c on c.deck_id = d.id
-      left join review_types favorite_rt
-        on favorite_rt.deck_id = d.id
-       and favorite_rt.is_favorite
-      left join review_type_cards rtc
-        on rtc.card_id = c.id
-       and rtc.review_type_id = favorite_rt.id
-      where d.user_id = $1::uuid
-      group by d.id
-      order by greatest(d.updated_at, coalesce(max(rtc.last_review), d.updated_at)) desc
+      from user_decks d
+      join deck_card_stats stats on stats.deck_id = d.id
+      order by greatest(d.updated_at, coalesce(stats.last_review, d.updated_at)) desc
       `,
       [userId]
     );
@@ -256,9 +220,7 @@ export class DecksRepository {
     }));
   }
 
-  async getDeck(deckId: string, userId: string) {
-    await this.ensureUser(userId);
-
+  async getDeck(deckId: string) {
     const result = await this.database.query<DeckDetailRow>(
       `
       select
@@ -268,7 +230,7 @@ export class DecksRepository {
         d.request_retention,
         d.created_at,
         d.updated_at,
-        count(distinct c.id) as total_cards,
+        (select count(*) from cards c where c.deck_id = d.id) as total_cards,
         coalesce(
           (
             select jsonb_agg(
@@ -283,32 +245,23 @@ export class DecksRepository {
             where dst.deck_id = d.id
           ),
           '[]'::jsonb
-        ) as side_templates
-        ,
+        ) as side_templates,
         coalesce(
           (
-            select jsonb_agg(
-              jsonb_build_object(
-                'id', t.id,
-                'name', t.name
-              )
-              order by t.name
-            )
+            select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name) order by t.name)
             from tags t
             where t.deck_id = d.id
           ),
           '[]'::jsonb
         ) as tags
       from decks d
-      left join cards c on c.deck_id = d.id
-      where d.id = $1::uuid and d.user_id = $2::uuid
-      group by d.id
+      where d.id = $1::uuid
       `,
-      [deckId, userId]
+      [deckId]
     );
 
     const row = result.rows[0];
-    if (!row) return null;
+    if (!row) throw new NotFoundError("Deck not found");
 
     return {
       id: row.id,
@@ -323,21 +276,7 @@ export class DecksRepository {
     };
   }
 
-  async getDeckStats(deckId: string, userId: string) {
-    await this.ensureUser(userId);
-
-    const deckResult = await this.database.query<{ id: string }>(
-      `
-      select id
-      from decks
-      where id = $1::uuid
-        and user_id = $2::uuid
-      `,
-      [deckId, userId]
-    );
-
-    if (!deckResult.rows[0]) return null;
-
+  async getDeckStats(deckId: string) {
     const [reviewTypesResult, statsResult, historyResult] = await Promise.all([
       this.database.query<DeckStatsReviewTypeRow>(
         `
@@ -357,59 +296,22 @@ export class DecksRepository {
             rtc.id as rtc_id,
             coalesce(rtc.learning_status, 'new'::learning_status)::text as learning_status,
             rtc.last_review,
-            rtc.due,
-            case
-              when rtc.id is null then 'new'
-              when rtc.due <= now() then 'now'
-              when rtc.due <= now() + interval '1 hour' then 'in1h'
-              when rtc.due <= now() + interval '24 hours' then 'in24h'
-              when rtc.due <= now() + interval '48 hours' then 'tomorrow'
-              when rtc.due <= now() + interval '7 days' then 'inWeek'
-              else 'later'
-            end as review_group
+            ${reviewGroupSql("rtc")} as review_group
           from review_types rt
           join cards c
             on c.deck_id = rt.deck_id
-           and (
-             rt.tag_id is null
-             or exists (
-               select 1
-               from card_tags ct
-               where ct.card_id = c.id
-                 and ct.tag_id = rt.tag_id
-             )
-           )
-           and exists (
-             select 1
-             from card_sides front_side
-             where front_side.card_id = c.id
-               and front_side.position = rt.front_side_position
-               and btrim(front_side.content) <> ''
-           )
-           and (
-             rt.back_side_position is null
-             or exists (
-               select 1
-               from card_sides back_side
-               where back_side.card_id = c.id
-                 and back_side.position = rt.back_side_position
-                 and btrim(back_side.content) <> ''
-             )
-           )
+           and ${cardEligibleSql("rt", "c")}
           left join review_type_cards rtc
             on rtc.review_type_id = rt.id
            and rtc.card_id = c.id
           where rt.deck_id = $1::uuid
         ),
         reviews as (
-          select review_type_id, count(*) as total_reviews
-          from review_logs
-          where review_type_id in (
-            select id
-            from review_types
-            where deck_id = $1::uuid
-          )
-          group by review_type_id
+          select rl.review_type_id, count(*) as total_reviews
+          from review_logs rl
+          join review_types rt on rt.id = rl.review_type_id
+          where rt.deck_id = $1::uuid
+          group by rl.review_type_id
         )
         select
           scoped.review_type_id,
@@ -487,17 +389,14 @@ export class DecksRepository {
     }
 
     return {
-      reviewTypes: reviewTypesResult.rows.map((row) => ({
-        id: row.id,
-        name: row.name
-      })),
+      reviewTypes: reviewTypesResult.rows.map((row) => ({ id: row.id, name: row.name })),
       statsByReviewType,
       historyByReviewType
     };
   }
 
-  async createDeck(input: CreateDeckInput) {
-    await this.ensureUser(input.userId);
+  async createDeck(userId: string, input: CreateDeckInput) {
+    const sideLabels = input.sideLabels.map((label) => label.trim()).filter(Boolean);
 
     const deckId = await this.database.transaction(async (client) => {
       const deckResult = await client.query<{ id: string }>(
@@ -506,22 +405,18 @@ export class DecksRepository {
         values ($1::uuid, $2::text, $3::text)
         returning id
         `,
-        [input.userId, input.name.trim(), input.description?.trim() || null]
+        [userId, input.name.trim(), input.description?.trim() || null]
       );
       const createdDeckId = deckResult.rows[0].id;
-      const sideLabels = input.sideLabels
-        .map((label) => label.trim())
-        .filter(Boolean);
 
-      for (const [position, label] of sideLabels.entries()) {
-        await client.query(
-          `
-          insert into deck_side_templates (deck_id, label, position)
-          values ($1::uuid, $2::text, $3::int)
-          `,
-          [createdDeckId, label, position]
-        );
-      }
+      await client.query(
+        `
+        insert into deck_side_templates (deck_id, label, position)
+        select $1::uuid, label, (ordinality - 1)::int
+        from unnest($2::text[]) with ordinality as side(label, ordinality)
+        `,
+        [createdDeckId, sideLabels]
+      );
 
       await client.query(
         `
@@ -534,131 +429,103 @@ export class DecksRepository {
       return createdDeckId;
     });
 
-    return this.getDeck(deckId, input.userId);
+    return this.getDeck(deckId);
   }
 
-  async updateDeck(input: UpdateDeckInput) {
-    const result = await this.database.query<{ id: string }>(
+  async updateDeck(deckId: string, input: UpdateDeckInput) {
+    await this.database.query(
       `
       update decks
-      set name = $3::text,
-          description = $4::text,
-          request_retention = $5::double precision
+      set name = $2::text,
+          description = $3::text,
+          request_retention = $4::double precision
       where id = $1::uuid
-        and user_id = $2::uuid
-      returning id
       `,
-      [
-        input.deckId,
-        input.userId,
-        input.name.trim(),
-        input.description?.trim() || null,
-        input.requestRetention
-      ]
+      [deckId, input.name.trim(), input.description?.trim() || null, input.requestRetention]
     );
 
-    if (!result.rows[0]) return null;
-    return this.getDeck(input.deckId, input.userId);
+    return this.getDeck(deckId);
   }
 
-  async updateDeckSideTemplates(input: UpdateDeckSideTemplatesInput) {
-    const sideLabels = input.sideLabels.map((label) => label.trim()).filter(Boolean);
+  /**
+   * Replaces the side labels. Removed trailing sides are deleted from every card, and
+   * review types pointing to a removed side are moved back to valid sides.
+   */
+  async updateDeckSideTemplates(deckId: string, labels: string[]) {
+    const sideLabels = labels.map((label) => label.trim()).filter(Boolean);
+    const sideCount = sideLabels.length;
 
-    const deckExists = await this.database.transaction(async (client) => {
-      const deckResult = await client.query<{ id: string }>(
-        `
-        select id
-        from decks
-        where id = $1::uuid
-          and user_id = $2::uuid
-        for update
-        `,
-        [input.deckId, input.userId]
-      );
-
-      if (!deckResult.rows[0]) return false;
+    await this.database.transaction(async (client) => {
+      await client.query(`select id from decks where id = $1::uuid for update`, [deckId]);
 
       await client.query(
-        `
-        delete from deck_side_templates
-        where deck_id = $1::uuid
-          and position >= $2::int
-        `,
-        [input.deckId, sideLabels.length]
+        `delete from deck_side_templates where deck_id = $1::uuid and position >= $2::int`,
+        [deckId, sideCount]
       );
 
       await client.query(
         `
-        delete from card_sides
-        where card_id in (
-          select id from cards where deck_id = $1::uuid
-        )
-          and position >= $2::int
+        delete from card_sides cs
+        using cards c
+        where cs.card_id = c.id
+          and c.deck_id = $1::uuid
+          and cs.position >= $2::int
         `,
-        [input.deckId, sideLabels.length]
+        [deckId, sideCount]
       );
 
-      for (const [position, label] of sideLabels.entries()) {
-        await client.query(
-          `
-          insert into deck_side_templates (deck_id, label, position)
-          values ($1::uuid, $2::text, $3::int)
-          on conflict (deck_id, position) do update
-          set label = excluded.label
-          `,
-          [input.deckId, label, position]
-        );
+      await client.query(
+        `
+        insert into deck_side_templates (deck_id, label, position)
+        select $1::uuid, label, (ordinality - 1)::int
+        from unnest($2::text[]) with ordinality as side(label, ordinality)
+        on conflict (deck_id, position) do update
+        set label = excluded.label
+        `,
+        [deckId, sideLabels]
+      );
 
-        await client.query(
-          `
-          update card_sides
-          set label = $3::text
-          where card_id in (
-            select id from cards where deck_id = $1::uuid
-          )
-            and position = $2::int
-          `,
-          [input.deckId, position, label]
-        );
-      }
+      await client.query(
+        `
+        update card_sides cs
+        set label = side.label
+        from cards c,
+          unnest($2::text[]) with ordinality as side(label, ordinality)
+        where cs.card_id = c.id
+          and c.deck_id = $1::uuid
+          and cs.position = side.ordinality - 1
+          and cs.label is distinct from side.label
+        `,
+        [deckId, sideLabels]
+      );
 
       await client.query(
         `
         update review_types
-        set front_side_position = 0
+        set front_side_position = case
+              when front_side_position >= $2::int then 0
+              else front_side_position
+            end,
+            back_side_position = case
+              when back_side_position >= $2::int then null
+              -- the front falls back to side 0: don't show the same side on both faces
+              when front_side_position >= $2::int and back_side_position = 0 then null
+              else back_side_position
+            end
         where deck_id = $1::uuid
-          and front_side_position >= $2::int
+          and (front_side_position >= $2::int or back_side_position >= $2::int)
         `,
-        [input.deckId, sideLabels.length]
+        [deckId, sideCount]
       );
 
-      await client.query(
-        `
-        update decks
-        set updated_at = now()
-        where id = $1::uuid
-        `,
-        [input.deckId]
-      );
-
-      return true;
+      await client.query(`update decks set updated_at = now() where id = $1::uuid`, [deckId]);
     });
 
-    if (!deckExists) return null;
-    return this.getDeck(input.deckId, input.userId);
+    return this.getDeck(deckId);
   }
 
-  async deleteDeck(deckId: string, userId: string) {
-    const result = await this.database.query<{ id: string }>(
-      `
-      delete from decks
-      where id = $1::uuid
-        and user_id = $2::uuid
-      returning id
-      `,
-      [deckId, userId]
-    );
-
-    return { id: result.rows[0]?.id ?? null };
+  async deleteDeck(deckId: string) {
+    await this.database.query(`delete from decks where id = $1::uuid`, [deckId]);
+    return { id: deckId };
   }
 }

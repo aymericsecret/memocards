@@ -1,20 +1,13 @@
-import { Container, Service } from "typedi";
-import { Database } from "../database.js";
-
-export const reviewGroupKeys = [
-  "new",
-  "now",
-  "in1h",
-  "in24h",
-  "tomorrow",
-  "inWeek",
-  "later"
-] as const;
-
-export type ReviewGroupKey = (typeof reviewGroupKeys)[number];
+import type { Database } from "../database.js";
+import {
+  cardEligibleSql,
+  cardSidesJsonSql,
+  cardTagsJsonSql,
+  reviewGroupSql,
+  type ReviewGroupKey
+} from "../review-groups.js";
 
 export interface SearchDeckCardsParams {
-  deckId: string;
   search?: string | null;
   tagIds?: string[] | null;
   learningStatuses?: string[] | null;
@@ -39,15 +32,11 @@ interface DeckCardRow {
   tags: unknown;
 }
 
-@Service()
+/** Paginated, filterable card list of a deck (the cards table). */
 export class DeckCardsRepository {
-  private readonly database: Database;
+  constructor(private readonly database: Database) {}
 
-  constructor() {
-    this.database = Container.get(Database);
-  }
-
-  async searchDeckCards(params: SearchDeckCardsParams) {
+  async search(deckId: string, params: SearchDeckCardsParams) {
     const sortExpression =
       params.sortField === "last_review" ? "last_review_effective" : "created_at";
     const sortDirection = params.sortDir === "asc" ? "asc" : "desc";
@@ -73,39 +62,11 @@ export class DeckCardsRepository {
          and filter_rt.deck_id = c.deck_id
         left join review_type_cards group_rtc
           on group_rtc.card_id = c.id
-         and group_rtc.review_type_id = $4::uuid
+         and group_rtc.review_type_id = filter_rt.id
         where c.deck_id = $1::uuid
           and (
             $4::uuid is null
-            or (
-              filter_rt.id is not null
-              and (
-                filter_rt.tag_id is null
-                or exists (
-                  select 1
-                  from card_tags review_type_tag
-                  where review_type_tag.card_id = c.id
-                    and review_type_tag.tag_id = filter_rt.tag_id
-                )
-              )
-              and exists (
-                select 1
-                from card_sides front_side
-                where front_side.card_id = c.id
-                  and front_side.position = filter_rt.front_side_position
-                  and btrim(front_side.content) <> ''
-              )
-              and (
-                filter_rt.back_side_position is null
-                or exists (
-                  select 1
-                  from card_sides back_side
-                  where back_side.card_id = c.id
-                    and back_side.position = filter_rt.back_side_position
-                    and btrim(back_side.content) <> ''
-                )
-              )
-            )
+            or (filter_rt.id is not null and ${cardEligibleSql("filter_rt", "c")})
           )
           and (
             $2::text is null
@@ -128,26 +89,11 @@ export class DeckCardsRepository {
           and (
             $4::uuid is null
             or $5::text[] is null
-            or (
-              case
-                when group_rtc.id is null then 'new'
-                when group_rtc.due <= now() then 'now'
-                when group_rtc.due <= now() + interval '1 hour' then 'in1h'
-                when group_rtc.due <= now() + interval '24 hours' then 'in24h'
-                when group_rtc.due <= now() + interval '48 hours' then 'tomorrow'
-                when group_rtc.due <= now() + interval '7 days' then 'inWeek'
-                else 'later'
-              end
-            ) = any($5::text[])
+            or (${reviewGroupSql("group_rtc")}) = any($5::text[])
           )
           and (
             $10::text[] is null
-            or (
-              case
-                when group_rtc.id is null then 'new'
-                else group_rtc.learning_status::text
-              end
-            ) = any($10::text[])
+            or coalesce(group_rtc.learning_status::text, 'new') = any($10::text[])
           )
           and (
             $6::int[] is null
@@ -185,40 +131,14 @@ export class DeckCardsRepository {
         s.updated_at,
         s.last_review_effective,
         s.total_count,
-        coalesce(
-          (
-            select jsonb_agg(
-              jsonb_build_object(
-                'id', cs.id,
-                'label', cs.label,
-                'content', cs.content,
-                'position', cs.position
-              )
-              order by cs.position
-            )
-            from card_sides cs
-            where cs.card_id = s.id
-          ),
-          '[]'::jsonb
-        ) as sides,
-        coalesce(
-          (
-            select jsonb_agg(
-              jsonb_build_object('id', t.id, 'name', t.name)
-              order by t.name
-            )
-            from card_tags ct
-            join tags t on t.id = ct.tag_id
-            where ct.card_id = s.id
-          ),
-          '[]'::jsonb
-        ) as tags
+        ${cardSidesJsonSql("s.id")} as sides,
+        ${cardTagsJsonSql("s.id")} as tags
       from searched s
       order by ${sortExpression} ${sortDirection}${sortNulls}, id asc
       limit $8::int offset $9::int
       `,
       [
-        params.deckId,
+        deckId,
         params.search?.trim() ? params.search.trim() : null,
         params.tagIds?.length ? params.tagIds : null,
         params.reviewTypeId ?? null,

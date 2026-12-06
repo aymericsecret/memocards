@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Container, Service } from "typedi";
-import { Database } from "../database.js";
+import type { Database } from "../database.js";
 
 interface UserRow {
   id: string;
@@ -9,13 +8,8 @@ interface UserRow {
   password_hash: string | null;
 }
 
-@Service()
 export class UsersRepository {
-  private readonly database: Database;
-
-  constructor() {
-    this.database = Container.get(Database);
-  }
+  constructor(private readonly database: Database) {}
 
   async findByEmail(email: string) {
     const result = await this.database.query<UserRow>(

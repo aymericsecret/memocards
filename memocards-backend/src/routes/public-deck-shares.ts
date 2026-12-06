@@ -1,18 +1,9 @@
-import type { FastifyInstance } from "fastify";
-import { Container } from "typedi";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { PublicDeckSharesRepository } from "../repositories/public-deck-shares.repository.js";
-
-const deckParamsSchema = z.object({
-  deckId: z.string().uuid()
-});
+import { shareParamsSchema } from "./params.js";
 
 const publicShareParamsSchema = z.object({
   token: z.string().min(16)
-});
-
-const shareParamsSchema = z.object({
-  shareId: z.string().uuid()
 });
 
 const createPublicShareBodySchema = z.object({
@@ -22,61 +13,42 @@ const createPublicShareBodySchema = z.object({
   sidePositions: z.array(z.number().int().min(0)).min(1)
 });
 
-export async function registerPublicDeckShareRoutes(app: FastifyInstance) {
-  app.get("/decks/:deckId/public-shares", async (request) => {
-    const params = deckParamsSchema.parse(request.params);
-    const repository = Container.get(PublicDeckSharesRepository);
+/** Registered under `/decks/:deckId`, behind `requireDeckAccess`. */
+export async function registerDeckShareRoutes(app: FastifyInstance) {
+  const { publicDeckShares } = app.ctx;
 
-    return {
-      shares: await repository.listByDeck(params.deckId, request.userId)
-    };
+  app.get("/public-shares", async (request) => {
+    return { shares: await publicDeckShares.listByDeck(request.deckId) };
   });
 
-  app.post("/decks/:deckId/public-shares", async (request, reply) => {
-    const params = deckParamsSchema.parse(request.params);
+  app.post("/public-shares", async (request, reply) => {
     const body = createPublicShareBodySchema.parse(request.body);
-    const repository = Container.get(PublicDeckSharesRepository);
-    const share = await repository.create({
-      deckId: params.deckId,
+    const share = await publicDeckShares.create(request.deckId, {
       createdAfter: body.createdAfter ?? null,
       mode: body.mode,
       reviewTypeId: body.reviewTypeId,
-      sidePositions: [...new Set(body.sidePositions)].sort((a, b) => a - b),
-      userId: request.userId
+      sidePositions: [...new Set(body.sidePositions)].sort((a, b) => a - b)
     });
-
-    if (!share) {
-      return reply.status(404).send({
-        error: "Not Found",
-        message: "Deck or review type not found"
-      });
-    }
 
     return reply.status(201).send({ share });
   });
 
-  app.delete("/public-shares/:shareId", async (request, reply) => {
-    const params = shareParamsSchema.parse(request.params);
-    const repository = Container.get(PublicDeckSharesRepository);
-    const result = await repository.delete(params.shareId, request.userId);
-
-    if (!result) {
-      return reply.status(404).send({
-        error: "Not Found",
-        message: "Share not found"
-      });
-    }
-
-    return result;
+  app.delete("/public-shares/:shareId", async (request) => {
+    const { shareId } = shareParamsSchema.parse(request.params);
+    return publicDeckShares.delete(request.deckId, shareId);
   });
 }
 
-export async function registerPublicMarkdownRoutes(app: FastifyInstance) {
-  app.get("/public/shares/:token.json", async (request, reply) => {
-    const params = publicShareParamsSchema.parse(request.params);
-    const repository = Container.get(PublicDeckSharesRepository);
-    const exportedShare = await repository.getExport(params.token);
+/** Anonymous exports, addressed by the share's secret token. */
+export async function registerPublicShareExportRoutes(app: FastifyInstance) {
+  const { publicDeckShares } = app.ctx;
 
+  const notFound = (reply: FastifyReply) =>
+    reply.status(404).type("text/plain; charset=utf-8").send("Share not found");
+
+  app.get("/public/shares/:token.json", async (request, reply) => {
+    const { token } = publicShareParamsSchema.parse(request.params);
+    const exportedShare = await publicDeckShares.getExport(token);
     if (!exportedShare) {
       return reply.status(404).send({ error: "Not Found", message: "Share not found" });
     }
@@ -88,13 +60,9 @@ export async function registerPublicMarkdownRoutes(app: FastifyInstance) {
   });
 
   app.get("/public/shares/:token.txt", async (request, reply) => {
-    const params = publicShareParamsSchema.parse(request.params);
-    const repository = Container.get(PublicDeckSharesRepository);
-    const exportedShare = await repository.getExport(params.token);
-
-    if (!exportedShare) {
-      return reply.status(404).type("text/plain; charset=utf-8").send("Share not found");
-    }
+    const { token } = publicShareParamsSchema.parse(request.params);
+    const exportedShare = await publicDeckShares.getExport(token);
+    if (!exportedShare) return notFound(reply);
 
     return reply
       .type("text/plain; charset=utf-8")
@@ -103,18 +71,14 @@ export async function registerPublicMarkdownRoutes(app: FastifyInstance) {
   });
 
   app.get("/public/shares/:token.md", async (request, reply) => {
-    const params = publicShareParamsSchema.parse(request.params);
-    const repository = Container.get(PublicDeckSharesRepository);
-    const exportedShare = await repository.getExport(params.token);
-
-    if (!exportedShare) {
-      return reply.status(404).type("text/plain; charset=utf-8").send("Share not found");
-    }
+    const { token } = publicShareParamsSchema.parse(request.params);
+    const exportedShare = await publicDeckShares.getExport(token);
+    if (!exportedShare) return notFound(reply);
 
     return reply
-      .header("content-disposition", `attachment; filename="memocards-${params.token}.md"`)
+      .header("content-disposition", `attachment; filename="memocards-${token}.md"`)
       .type("text/markdown; charset=utf-8")
       .header("cache-control", "no-store")
-      .send(repository.renderMarkdown(exportedShare));
+      .send(publicDeckShares.renderMarkdown(exportedShare));
   });
 }

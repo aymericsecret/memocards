@@ -1,9 +1,13 @@
-import { Container, Service } from "typedi";
-import { Database } from "../database.js";
-import type { ReviewGroupKey } from "./deck-cards.repository.js";
+import type { Database } from "../database.js";
+import {
+  cardEligibleSql,
+  cardSidesJsonSql,
+  cardTagsJsonSql,
+  reviewGroupSql,
+  type ReviewGroupKey
+} from "../review-groups.js";
 
 export interface GetDueReviewCardsParams {
-  reviewTypeId: string;
   excludeCardIds?: string[] | null;
   groups?: ReviewGroupKey[] | null;
   limit: number;
@@ -30,21 +34,18 @@ interface DueReviewCardRow {
   tags: unknown;
 }
 
-@Service()
+/** Cards to review for a review type, as of a fixed session snapshot time. */
 export class ReviewQueueRepository {
-  private readonly database: Database;
+  constructor(private readonly database: Database) {}
 
-  constructor() {
-    this.database = Container.get(Database);
-  }
-
-  async getDueReviewCards(params: GetDueReviewCardsParams) {
+  async getDueCards(deckId: string, reviewTypeId: string, params: GetDueReviewCardsParams) {
     const result = await this.database.query<DueReviewCardRow>(
       `
       with review_type as (
         select id, deck_id, tag_id, front_side_position, back_side_position
         from review_types
         where id = $1::uuid
+          and deck_id = $7::uuid
       ),
       eligible as (
         select
@@ -61,46 +62,13 @@ export class ReviewQueueRepository {
           rtc.last_review,
           coalesce(rtc.learning_status, 'new'::learning_status)::text as learning_status,
           coalesce(rtc.recent_ratings, '{}'::smallint[])::smallint[] as recent_ratings,
-          case
-            when rtc.id is null then 'new'
-            when rtc.due <= $5::timestamptz then 'now'
-            when rtc.due <= $5::timestamptz + interval '1 hour' then 'in1h'
-            when rtc.due <= $5::timestamptz + interval '24 hours' then 'in24h'
-            when rtc.due <= $5::timestamptz + interval '48 hours' then 'tomorrow'
-            when rtc.due <= $5::timestamptz + interval '7 days' then 'inWeek'
-            else 'later'
-          end as review_group
+          ${reviewGroupSql("rtc", "$5::timestamptz")} as review_group
         from review_type rt
         join cards c on c.deck_id = rt.deck_id
         left join review_type_cards rtc
           on rtc.review_type_id = rt.id
          and rtc.card_id = c.id
-        where (
-            rt.tag_id is null
-            or exists (
-              select 1
-              from card_tags ct
-              where ct.card_id = c.id
-                and ct.tag_id = rt.tag_id
-            )
-          )
-          and exists (
-            select 1
-            from card_sides front_side
-            where front_side.card_id = c.id
-              and front_side.position = rt.front_side_position
-              and btrim(front_side.content) <> ''
-          )
-          and (
-            rt.back_side_position is null
-            or exists (
-              select 1
-              from card_sides back_side
-              where back_side.card_id = c.id
-                and back_side.position = rt.back_side_position
-                and btrim(back_side.content) <> ''
-            )
-          )
+        where ${cardEligibleSql("rt", "c")}
           and ($6::uuid[] is null or c.id <> all($6::uuid[]))
       ),
       filtered as (
@@ -130,45 +98,20 @@ export class ReviewQueueRepository {
         c.learning_status,
         c.recent_ratings,
         c.total_count,
-        coalesce(
-          (
-            select jsonb_agg(
-              jsonb_build_object(
-                'id', cs.id,
-                'label', cs.label,
-                'content', cs.content,
-                'position', cs.position
-              )
-              order by cs.position
-            )
-            from card_sides cs
-            where cs.card_id = c.card_id
-          ),
-          '[]'::jsonb
-        ) as sides,
-        coalesce(
-          (
-            select jsonb_agg(
-              jsonb_build_object('id', t.id, 'name', t.name)
-              order by t.name
-            )
-            from card_tags ct
-            join tags t on t.id = ct.tag_id
-            where ct.card_id = c.card_id
-          ),
-          '[]'::jsonb
-        ) as tags
+        ${cardSidesJsonSql("c.card_id")} as sides,
+        ${cardTagsJsonSql("c.card_id")} as tags
       from counted c
       order by (c.review_type_card_id is null) desc, c.due asc, c.card_id asc
       limit $3::int offset $4::int
       `,
       [
-        params.reviewTypeId,
+        reviewTypeId,
         params.groups?.length ? params.groups : null,
         params.limit,
         params.offset,
         params.snapshotAt,
-        params.excludeCardIds?.length ? params.excludeCardIds : null
+        params.excludeCardIds?.length ? params.excludeCardIds : null,
+        deckId
       ]
     );
 

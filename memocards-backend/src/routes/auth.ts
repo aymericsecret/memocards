@@ -1,13 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import { Container } from "typedi";
 import { z } from "zod";
-import {
-  authenticateRequest,
-  createAuthToken,
-  hashPassword,
-  verifyPassword
-} from "../auth.js";
-import { UsersRepository } from "../repositories/users.repository.js";
+import { authenticate, createAuthToken, hashPassword, verifyPassword } from "../auth.js";
+import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from "../errors.js";
 
 const credentialsSchema = z.object({
   email: z.string().trim().email().toLowerCase(),
@@ -27,104 +21,78 @@ const updatePasswordSchema = z.object({
   newPassword: z.string().min(8)
 });
 
+function toPublicUser(user: { display_name: string | null; email: string; id: string }) {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.display_name
+  };
+}
+
 function toAuthResponse(user: { display_name: string | null; email: string; id: string }) {
   return {
-    user: {
-      id: user.id,
-      email: user.email,
-      displayName: user.display_name
-    },
+    user: toPublicUser(user),
     token: createAuthToken(user.id)
   };
 }
 
 export async function registerAuthRoutes(app: FastifyInstance) {
+  const { users } = app.ctx;
+
   app.post("/auth/register", async (request, reply) => {
     const body = registerSchema.parse(request.body);
-    const repository = Container.get(UsersRepository);
-    const existingUser = await repository.findByEmail(body.email);
 
-    if (existingUser) {
-      return reply.status(409).send({
-        error: "Conflict",
-        message: "An account already exists for this email"
-      });
+    if (await users.findByEmail(body.email)) {
+      throw new ConflictError("An account already exists for this email");
     }
 
-    const user = await repository.createWithPassword({
+    const user = await users.createWithPassword({
       displayName: body.displayName,
       email: body.email,
-      passwordHash: hashPassword(body.password)
+      passwordHash: await hashPassword(body.password)
     });
 
     return reply.status(201).send(toAuthResponse(user));
   });
 
-  app.post("/auth/login", async (request, reply) => {
+  app.post("/auth/login", async (request) => {
     const body = credentialsSchema.parse(request.body);
-    const repository = Container.get(UsersRepository);
-    const user = await repository.findByEmail(body.email);
+    const user = await users.findByEmail(body.email);
 
-    if (!user?.password_hash || !verifyPassword(body.password, user.password_hash)) {
-      return reply.status(401).send({
-        error: "Unauthorized",
-        message: "Invalid email or password"
-      });
+    if (!user?.password_hash || !(await verifyPassword(body.password, user.password_hash))) {
+      throw new UnauthorizedError("Invalid email or password");
     }
 
     return toAuthResponse(user);
   });
 
-  app.get("/auth/me", { preHandler: authenticateRequest }, async (request) => {
-    const repository = Container.get(UsersRepository);
-    const user = await repository.findById(request.userId);
+  app.get("/auth/me", { preHandler: authenticate }, async (request) => {
+    const user = await users.findById(request.userId);
+    if (!user) throw new NotFoundError("User not found");
 
-    return {
-      user: user
-        ? {
-            id: user.id,
-            email: user.email,
-            displayName: user.display_name
-          }
-        : null
-    };
+    return { user: toPublicUser(user) };
   });
 
-  app.patch("/auth/me", { preHandler: authenticateRequest }, async (request, reply) => {
+  app.patch("/auth/me", { preHandler: authenticate }, async (request) => {
     const body = updateProfileSchema.parse(request.body);
-    const repository = Container.get(UsersRepository);
-    const user = await repository.updateDisplayName(request.userId, body.displayName);
+    const user = await users.updateDisplayName(request.userId, body.displayName);
+    if (!user) throw new NotFoundError("User not found");
 
-    if (!user) {
-      return reply.status(404).send({
-        error: "Not Found",
-        message: "User not found"
-      });
-    }
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.display_name
-      }
-    };
+    return { user: toPublicUser(user) };
   });
 
-  app.patch("/auth/password", { preHandler: authenticateRequest }, async (request, reply) => {
+  app.patch("/auth/password", { preHandler: authenticate }, async (request) => {
     const body = updatePasswordSchema.parse(request.body);
-    const repository = Container.get(UsersRepository);
-    const user = await repository.findById(request.userId);
+    const user = await users.findById(request.userId);
 
-    if (!user?.password_hash || !verifyPassword(body.currentPassword, user.password_hash)) {
-      return reply.status(400).send({
-        error: "Bad Request",
-        message: "Invalid current password"
-      });
+    if (
+      !user?.password_hash ||
+      !(await verifyPassword(body.currentPassword, user.password_hash))
+    ) {
+      throw new BadRequestError("Invalid current password");
     }
 
-    await repository.updatePassword(request.userId, hashPassword(body.newPassword));
-
+    await users.updatePassword(request.userId, await hashPassword(body.newPassword));
     return { ok: true };
   });
 }
