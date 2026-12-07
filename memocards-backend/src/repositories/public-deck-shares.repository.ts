@@ -221,7 +221,7 @@ export class PublicDeckSharesRepository {
       cards: Array.from(groupedCards, ([id, cardRows]) => ({
         id,
         sides: cardRows
-          .sort((a, b) => a.side_position - b.side_position)
+          .toSorted((a, b) => a.side_position - b.side_position)
           .map((row) => ({
             content: row.side_content?.trim() ?? "",
             label: row.side_label,

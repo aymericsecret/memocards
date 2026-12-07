@@ -147,7 +147,7 @@ async function readTable(tableName: string) {
   const files = await readdir(dataDir);
   const fileName = files
     .filter((file) => file.startsWith(`${tableName}-`) && file.endsWith(".csv"))
-    .sort()
+    .toSorted()
     .at(-1);
 
   if (!fileName) {

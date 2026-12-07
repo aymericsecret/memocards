@@ -17,6 +17,9 @@
     "import/no-named-as-default": "off",
     "import/no-named-as-default-member": "off",
     "react/set-state-in-effect": "warn",
-    "import/no-unassigned-import": "off"
+    "import/no-unassigned-import": "off",
+    "unicorn/no-array-sort": "error",
+    "unicorn/consistent-function-scoping": "error",
+    "unicorn/require-module-specifiers": "error"
   }
 }

@@ -79,6 +79,11 @@ export function SidebarToggle() {
   );
 }
 
+/** Navigates unless already on `path`, so clicking the current page doesn't push a duplicate entry. */
+function go(path: string) {
+  if (window.location.pathname !== path) navigate(path);
+}
+
 const totalDue = (deck: DeckSummary) =>
   deck.reviewTypes.reduce((sum, reviewType) => sum + reviewType.dueCount, 0);
 
@@ -134,10 +139,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     setOpenDeckIds((previous) =>
       previous.includes(deckId) ? previous.filter((id) => id !== deckId) : [...previous, deckId]
     );
-
-  const go = (path: string) => {
-    if (window.location.pathname !== path) navigate(path);
-  };
 
   const sidebar = (
     <aside className={collapsed ? "sidebar collapsed" : "sidebar"}>

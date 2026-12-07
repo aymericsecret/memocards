@@ -41,7 +41,7 @@ export async function registerPublicDeckShareRoutes(app: FastifyInstance) {
       createdAfter: body.createdAfter ?? null,
       mode: body.mode,
       reviewTypeId: body.reviewTypeId,
-      sidePositions: [...new Set(body.sidePositions)].sort((a, b) => a - b),
+      sidePositions: [...new Set(body.sidePositions)].toSorted((a, b) => a - b),
       userId: request.userId
     });
 

@@ -24,6 +24,14 @@ interface DeckShareModalProps {
   onClose: () => void;
 }
 
+function formatCreatedAfter(value: string | null) {
+  return value
+    ? `Cartes creees depuis le ${new Intl.DateTimeFormat("fr-FR").format(
+        new Date(`${value}T00:00:00`)
+      )}`
+    : "Toutes les cartes connues";
+}
+
 export function DeckShareModal({
   deckId,
   isOpen,
@@ -93,13 +101,6 @@ export function DeckShareModal({
   const getMarkdownDownloadUrl = (publicShare: PublicShare) =>
     `${publicApiUrl()}/public/shares/${publicShare.token}.md`;
 
-  const formatCreatedAfter = (value: string | null) =>
-    value
-      ? `Cartes creees depuis le ${new Intl.DateTimeFormat("fr-FR").format(
-          new Date(`${value}T00:00:00`)
-        )}`
-      : "Toutes les cartes connues";
-
   const formatShareSides = (positions: number[]) =>
     positions
       .map((position) => templates.find((template) => template.position === position)?.label)
@@ -112,7 +113,7 @@ export function DeckShareModal({
         return currentPositions.filter((candidate) => candidate !== position);
       }
 
-      return [...currentPositions, position].sort((a, b) => a - b);
+      return [...currentPositions, position].toSorted((a, b) => a - b);
     });
   };
 
