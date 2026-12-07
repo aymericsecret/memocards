@@ -323,10 +323,12 @@ export function DeckPage({ deckId }: { deckId: string }) {
             />
 
             <Button
+              aria-label="Creer une carte"
               className="mobile-create-card-button"
               onClick={() => setIsNewCardModalOpen(true)}
+              title="Creer une carte"
             >
-              <Plus size={16} /> Creer une carte
+              <Plus size={22} />
             </Button>
 
             <CardTable

@@ -69,6 +69,10 @@ export const theme = {
   },
   breakpoints: {
     mobile: "720px"
+  },
+  media: {
+    /** Phones in portrait, and phones in landscape (short + touch). */
+    mobile: "(max-width: 720px), (max-height: 500px) and (pointer: coarse)"
   }
 } as const;
 

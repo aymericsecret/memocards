@@ -297,7 +297,7 @@
   display: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
   .sidebar {
     position: fixed;
     top: 0;

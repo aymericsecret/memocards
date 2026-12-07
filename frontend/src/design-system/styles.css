@@ -2076,7 +2076,7 @@ td textarea:focus {
   border-radius: var(--radius);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
   .deck-topbar {
     flex-wrap: wrap;
   }
@@ -2543,7 +2543,7 @@ td textarea:focus {
   background: hsl(var(--accent) / 0.12);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
   .container {
     --page-gutter: 6px;
   }
@@ -2553,20 +2553,30 @@ td textarea:focus {
   }
 
   .deck-topbar {
-    min-height: 58px;
+    min-height: 56px;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     flex-wrap: nowrap;
     gap: 8px;
     padding-block: 8px;
   }
 
   .deck-topbar-left {
-    flex: 0 0 auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 4px;
   }
 
   .deck-topbar-title {
-    display: none;
+    margin-left: 4px;
+  }
+
+  .deck-topbar-title h1 {
+    font-size: 1rem;
+  }
+
+  .deck-topbar-title span {
+    font-size: 0.75rem;
   }
 
   .deck-topbar-actions {
@@ -2619,14 +2629,27 @@ td textarea:focus {
     padding-top: 14px;
   }
 
+  /* The whole page scrolls on phones: a fixed-height inner scroller leaves no room for the
+     table in landscape. Room at the bottom for the floating create button. */
   .deck-main.cards-mode {
-    height: calc(100dvh - 59px);
+    height: auto;
+    display: block;
+    overflow: visible;
+    padding-top: 8px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .deck-main.cards-mode .table-frame {
+    min-height: 0;
+    overflow-y: visible;
+  }
+
+  .deck-description {
+    display: none;
   }
 
   .mobile-deck-heading {
-    display: grid;
-    gap: 2px;
-    margin-bottom: 12px;
+    display: none;
   }
 
   .mobile-deck-heading h1 {
@@ -2645,11 +2668,15 @@ td textarea:focus {
   }
 
   button.mobile-create-card-button {
-    width: 100%;
-    min-height: 38px;
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 25;
+    width: 52px;
+    height: 52px;
     display: inline-flex;
-    flex: 0 0 auto;
-    margin-bottom: 12px;
+    padding: 0;
+    box-shadow: 0 12px 28px -10px hsl(var(--foreground) / 0.5);
   }
 
   .section-heading {
@@ -2698,17 +2725,38 @@ td textarea:focus {
   }
 
   .table-toolbar {
-    align-items: stretch;
-    gap: 8px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-right: calc(-1 * var(--page-gutter));
+    margin-left: calc(-1 * var(--page-gutter));
+    padding: 2px var(--page-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .table-toolbar::-webkit-scrollbar {
+    display: none;
   }
 
   .search-box {
-    width: 100%;
+    flex: 0 0 auto;
+    width: 150px;
+    transition: width 160ms ease;
   }
 
-  .search-box {
-    margin-right: 0;
+  .search-box:focus-within {
+    width: 210px;
   }
+
+  .clear-filters {
+    flex: 0 0 auto;
+  }
+
+  .table-toolbar-end {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+
 
   .card-stat-grid,
   .review-state-card dl {
@@ -2810,5 +2858,12 @@ td textarea:focus {
 
   table {
     min-width: 620px;
+  }
+}
+
+/* Phones in landscape: too short for a sticky header. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .topbar {
+    position: static;
   }
 }

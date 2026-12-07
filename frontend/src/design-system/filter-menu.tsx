@@ -158,12 +158,8 @@ const Root = styled.div<{
     box-shadow: ${({ theme }) => theme.shadows.popover};
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    ${({ $variant }) =>
-      $variant === "filter" &&
-      css`
-        flex: 1 1 calc(33% - 6px);
-      `}
+  @media ${({ theme }) => theme.media.mobile} {
+    flex: 0 0 auto;
 
     /* Full-width sheet under the trigger so no panel runs off the screen edge. */
     .filter-panel {
@@ -234,13 +230,6 @@ const Trigger = styled.button`
     transform: rotate(180deg);
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    width: 100%;
-
-    .filter-menu-chevron {
-      margin-left: auto;
-    }
-  }
 `;
 
 const Badge = styled.span`

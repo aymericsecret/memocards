@@ -164,7 +164,7 @@ const Grid = styled.div`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media ${({ theme }) => theme.media.mobile} {
     grid-template-columns: 1fr;
   }
 `;
@@ -189,7 +189,7 @@ const Panel = styled.form`
     font-size: 0.86rem;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media ${({ theme }) => theme.media.mobile} {
     padding: 16px;
   }
 `;

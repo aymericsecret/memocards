@@ -20,7 +20,7 @@ import type { DeckSummary } from "../shared/types";
 
 const COLLAPSED_KEY = "memocards:sidebar-collapsed";
 const OPEN_DECKS_KEY = "memocards:sidebar-open-decks";
-const MOBILE_QUERY = "(max-width: 720px)";
+const MOBILE_QUERY = "(max-width: 720px), (max-height: 500px) and (pointer: coarse)";
 
 const deckHues = [355, 210, 150, 260, 30, 185, 320, 95];
 

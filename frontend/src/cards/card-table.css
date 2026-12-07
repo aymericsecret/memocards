@@ -62,7 +62,7 @@ body.column-resizing * {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
   .resizable-table {
     table-layout: auto;
   }
