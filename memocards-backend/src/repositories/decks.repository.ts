@@ -27,7 +27,6 @@ interface DeckRow {
   name: string;
   description: string | null;
   request_retention: number;
-  default_review_type_id: string | null;
   created_at: string;
   updated_at: string;
   total_cards: string;
@@ -41,7 +40,6 @@ interface DeckDetailRow {
   name: string;
   description: string | null;
   request_retention: number;
-  default_review_type_id: string | null;
   created_at: string;
   updated_at: string;
   total_cards: string;
@@ -131,6 +129,23 @@ export class DecksRepository {
                and ct.tag_id = rt.tag_id
            )
          )
+         and exists (
+           select 1
+           from card_sides front_side
+           where front_side.card_id = c.id
+             and front_side.position = rt.front_side_position
+             and btrim(front_side.content) <> ''
+         )
+         and (
+           rt.back_side_position is null
+           or exists (
+             select 1
+             from card_sides back_side
+             where back_side.card_id = c.id
+               and back_side.position = rt.back_side_position
+               and btrim(back_side.content) <> ''
+           )
+         )
         left join review_type_cards rtc
           on rtc.review_type_id = rt.id
          and rtc.card_id = c.id
@@ -141,8 +156,10 @@ export class DecksRepository {
           rt.deck_id,
           rt.name,
           rt.front_side_position,
+          rt.back_side_position,
           rt.request_retention,
           rt.tag_id,
+          rt.is_favorite,
           rt.created_at,
           count(scoped.card_id) as total_cards,
           count(scoped.card_id) filter (
@@ -164,13 +181,17 @@ export class DecksRepository {
         d.name,
         d.description,
         d.request_retention,
-        d.default_review_type_id,
         d.created_at,
         d.updated_at,
         count(distinct c.id) as total_cards,
-        count(distinct c.id) filter (
-          where d.default_review_type_id is not null
-            and (rtc.id is null or rtc.due <= now())
+        coalesce(
+          (
+            select favorite_rtc_counts.due_count
+            from review_types_with_counts favorite_rtc_counts
+            where favorite_rtc_counts.deck_id = d.id
+              and favorite_rtc_counts.is_favorite
+          ),
+          0
         ) as due_cards,
         max(rtc.last_review) as last_review,
         coalesce(
@@ -181,9 +202,10 @@ export class DecksRepository {
                 'name', rtc_counts.name,
                 'deckId', rtc_counts.deck_id,
                 'frontSidePosition', rtc_counts.front_side_position,
+                'backSidePosition', rtc_counts.back_side_position,
                 'requestRetention', rtc_counts.request_retention,
                 'tagId', rtc_counts.tag_id,
-                'isDefault', d.default_review_type_id = rtc_counts.id,
+                'isFavorite', rtc_counts.is_favorite,
                 'dueCount', rtc_counts.due_count,
                 'totalCards', rtc_counts.total_cards,
                 'groups', jsonb_build_object(
@@ -205,9 +227,12 @@ export class DecksRepository {
         ) as review_types
       from decks d
       left join cards c on c.deck_id = d.id
+      left join review_types favorite_rt
+        on favorite_rt.deck_id = d.id
+       and favorite_rt.is_favorite
       left join review_type_cards rtc
         on rtc.card_id = c.id
-       and rtc.review_type_id = d.default_review_type_id
+       and rtc.review_type_id = favorite_rt.id
       where d.user_id = $1::uuid
       group by d.id
       order by greatest(d.updated_at, coalesce(max(rtc.last_review), d.updated_at)) desc
@@ -220,7 +245,6 @@ export class DecksRepository {
       name: row.name,
       description: row.description,
       requestRetention: row.request_retention,
-      defaultReviewTypeId: row.default_review_type_id,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       stats: {
@@ -242,7 +266,6 @@ export class DecksRepository {
         d.name,
         d.description,
         d.request_retention,
-        d.default_review_type_id,
         d.created_at,
         d.updated_at,
         count(distinct c.id) as total_cards,
@@ -292,7 +315,6 @@ export class DecksRepository {
       name: row.name,
       description: row.description,
       requestRetention: row.request_retention,
-      defaultReviewTypeId: row.default_review_type_id,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       totalCards: Number(row.total_cards),
@@ -355,6 +377,23 @@ export class DecksRepository {
                from card_tags ct
                where ct.card_id = c.id
                  and ct.tag_id = rt.tag_id
+             )
+           )
+           and exists (
+             select 1
+             from card_sides front_side
+             where front_side.card_id = c.id
+               and front_side.position = rt.front_side_position
+               and btrim(front_side.content) <> ''
+           )
+           and (
+             rt.back_side_position is null
+             or exists (
+               select 1
+               from card_sides back_side
+               where back_side.card_id = c.id
+                 and back_side.position = rt.back_side_position
+                 and btrim(back_side.content) <> ''
              )
            )
           left join review_type_cards rtc
@@ -484,22 +523,12 @@ export class DecksRepository {
         );
       }
 
-      const reviewTypeResult = await client.query<{ id: string }>(
-        `
-        insert into review_types (deck_id, name, front_side_position)
-        values ($1::uuid, $2::text, 0)
-        returning id
-        `,
-        [createdDeckId, sideLabels[0] ?? "Recto"]
-      );
-
       await client.query(
         `
-        update decks
-        set default_review_type_id = $2::uuid
-        where id = $1::uuid
+        insert into review_types (deck_id, name, front_side_position, is_favorite)
+        values ($1::uuid, $2::text, 0, true)
         `,
-        [createdDeckId, reviewTypeResult.rows[0].id]
+        [createdDeckId, sideLabels[0] ?? "Recto"]
       );
 
       return createdDeckId;

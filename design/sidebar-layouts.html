@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Memora sidebar layouts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: product design proposal for the Memora app
+   IDEA the real app, three times: each option is a live, clickable mock in Memora's own design tokens
+   PICTURE the mock frames themselves, sidebar open, with a collapse toggle that works
+   COLOUR Memora tokens: warm white ground, slate ink, green accent, due-group colours
+   TYPE Geist throughout, as in the app
+   LAYOUT title and short intro, then one band per option: mock full width, notes beside on wide screens */
+:root{color-scheme:light dark;
+--bg:light-dark(hsl(40 20% 99%),hsl(220 14% 9%));
+--ink:light-dark(hsl(220 15% 22%),hsl(220 14% 92%));
+--card:light-dark(#fff,hsl(220 13% 13%));
+--muted:light-dark(hsl(220 14% 96%),hsl(220 12% 18%));
+--mutedfg:light-dark(hsl(220 9% 46%),hsl(220 9% 64%));
+--border:light-dark(hsl(220 13% 91%),hsl(220 10% 22%));
+--accent:light-dark(hsl(150 55% 40%),hsl(150 50% 48%));
+--accentsoft:light-dark(hsl(150 55% 94%),hsl(150 40% 16%));
+--now:hsl(355 85% 62%);--new:hsl(210 80% 60%);
+--side:light-dark(hsl(40 15% 97.5%),hsl(220 14% 11%))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Geist",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1340px;margin:0 auto}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+.lede{max-width:62ch;color:var(--mutedfg);margin:0}
+h2{font-size:24px;letter-spacing:-.01em;margin:0 0 4px;line-height:1.2}
+.opt{display:grid;gap:24px;border-top:1px solid var(--border)}
+@media(min-width:1100px){.opt{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+.notes p{margin:0 0 12px;color:var(--mutedfg);font-size:15px}
+.notes ul{margin:0 0 12px;padding-left:18px;font-size:15px}
+.notes li{margin-bottom:4px}
+.pro::marker{color:var(--accent)}.con::marker{color:var(--now)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);background:var(--accentsoft);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+/* mock frame */
+.frame{border:1px solid var(--border);border-radius:14px;background:var(--bg);overflow:hidden;box-shadow:0 18px 48px -28px hsl(220 15% 22%/.35)}
+.chrome{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--muted)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.app{display:flex;height:480px;position:relative}
+.side{flex:0 0 auto;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:width .2s ease;overflow:hidden}
+.main{flex:1;padding:20px 24px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:8px;height:52px;padding:0 12px;font-weight:700;font-size:17px;white-space:nowrap}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;flex:0 0 auto}
+.logo svg{width:15px;height:15px;stroke:#fff}
+.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.tbtn{margin-left:auto;width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--mutedfg);display:grid;place-items:center;cursor:pointer}
+.tbtn:hover,.row:hover{background:var(--muted)}
+.sec{font-size:13px;color:var(--mutedfg);padding:12px 14px 4px;white-space:nowrap}
+.nav{flex:1;overflow:auto;padding:0 8px 8px}
+.row{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;font-size:14px;cursor:pointer;white-space:nowrap;color:var(--ink);border:0;background:none;width:100%;text-align:left;font-family:inherit}
+.row .lbl{overflow:hidden;text-overflow:ellipsis;flex:1}
+.row.sub{padding-left:32px;color:var(--mutedfg)}
+.row.on{background:var(--accentsoft);color:var(--ink);font-weight:600}
+.row.deck{padding:0 4px 0 2px;gap:4px}
+.chv{border:0;background:none;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:var(--mutedfg);cursor:pointer;padding:0;flex:0 0 auto}
+.chv:hover{background:var(--border)}
+.dl{display:flex;align-items:center;gap:8px;flex:1;height:100%;overflow:hidden}
+.open>.row .chv .chev{transform:rotate(90deg)}
+.qa{opacity:0;color:var(--mutedfg);display:grid;place-items:center}
+.row.deck:hover .qa,.row.deck.on .qa{opacity:1}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow:hidden}
+.tab{font-size:13px;padding:6px 10px;color:var(--mutedfg);display:flex;align-items:center;gap:6px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--ink);font-weight:600}
+.tw{border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:auto}
+.tw table{width:100%;border-collapse:collapse;font-size:13px}
+.tw th{text-align:left;font-weight:500;color:var(--mutedfg);padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tw td{padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tw tr:last-child td{border-bottom:0}
+.st{display:inline-flex;align-items:center;gap:6px}
+.chev{transition:transform .15s;color:var(--mutedfg)}
+.open>.row .chev{transform:rotate(90deg)}
+.cnt{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mutedfg)}
+.cnt.due{color:#fff;background:var(--now);border-radius:999px;padding:0 7px;line-height:18px}
+.star{color:hsl(40 90% 52%);width:12px;height:12px;fill:currentColor;stroke:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.foot{border-top:1px solid var(--border);padding:8px}
+/* main content */
+.crumb{font-size:13px;color:var(--mutedfg);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.mh h3{margin:0;font-size:20px;letter-spacing:-.01em;line-height:1.2}
+.go{margin-left:auto;background:var(--ink);color:var(--bg);border:0;border-radius:8px;height:32px;padding:0 12px;font:600 13px "Geist",sans-serif;white-space:nowrap}
+.groups{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.grp{font-size:12px;border:1px solid var(--border);border-radius:999px;padding:2px 10px;display:flex;align-items:center;gap:6px;background:var(--card);white-space:nowrap}
+.flash{border:1px solid var(--border);border-radius:14px;background:var(--card);height:220px;display:grid;place-items:center;text-align:center;padding:16px}
+.flash b{font-size:42px;display:block;line-height:1.1}
+.flash span{color:var(--mutedfg);font-size:14px}
+/* option B rail */
+.rail{width:60px;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0;flex:0 0 auto}
+.dk{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;position:relative;cursor:pointer;border:0;font-family:inherit;transition:border-radius .15s}
+.dk.on{border-radius:8px;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.dk .badge{position:absolute;top:-5px;right:-7px;background:var(--now);color:#fff;font-size:10px;line-height:16px;min-width:18px;padding:0 4px;border-radius:999px;border:2px solid var(--side)}
+.panel{width:220px;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:width .2s}
+.panel.shut{width:0;border:0}
+.ph{height:52px;display:flex;align-items:center;padding:0 8px 0 14px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:1px solid var(--border)}
+/* option C */
+.fly{position:absolute;left:68px;top:0;bottom:0;width:230px;background:var(--card);border-right:1px solid var(--border);box-shadow:0 18px 48px -20px hsl(220 15% 22%/.4);padding:8px;z-index:3}
+@media(max-width:640px){.app{height:440px}.main{padding:16px}.flash b{font-size:32px}.side.wide{position:absolute;inset:0 auto 0 0;z-index:4;box-shadow:0 18px 48px -20px hsl(220 15% 22%/.4)}.panel:not(.shut){position:absolute;left:60px;top:0;bottom:0;z-index:4;background:var(--card)}}
+.hint{font-size:13px;color:var(--mutedfg);margin:10px 2px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="auto">
+
+<div class="band">
+  <h1>Menu latéral pour Memora</h1>
+  <p class="lede">Trois façons de naviguer entre paquets et types de révision, dessinées avec les tokens du design system (Geist, vert accent, compteurs « Maintenant » en rouge). Chaque maquette est cliquable : ouvrez un paquet, choisissez une révision, repliez le menu.</p>
+</div>
+
+<div class="band opt">
+  <div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="app" id="A"></div></div>
+  <p class="hint">Cliquez sur le nom d'un paquet pour ouvrir sa table, sur la flèche pour le déplier. Le bouton en haut replie le menu.</p></div>
+  <div class="notes"><span class="tag">Recommandé</span><h2>A. Arbre repliable</h2>
+    <p>Le nom du paquet ouvre directement sa table de cartes ; la flèche à gauche déplie ses types de révision avec le nombre de cartes dues. Une ligne « Cartes » en tête de chaque paquet déplié rappelle l'accès à la table. Replié, le menu devient un rail : une pastille par paquet, qui ouvre aussi sa table.</p>
+    <ul><li class="pro">Tout est visible en un coup d'œil</li><li class="pro">Table du paquet à un clic, depuis le menu ouvert ou replié</li><li class="pro">Proche de la page « Mes paquets » actuelle</li><li class="pro">Simple à coder : un composant, un état <code>collapsed</code></li><li class="con">Long si beaucoup de paquets (filtre utile au-delà de ~15)</li></ul></div>
+</div>
+
+<div class="band opt">
+  <div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="app" id="B"></div></div>
+  <p class="hint">Le rail de paquets reste fixe ; seul le panneau des révisions se replie.</p></div>
+  <div class="notes"><h2>B. Rail + panneau</h2>
+    <p>Un rail permanent avec une icône par paquet, et un panneau à côté qui liste les révisions et les sections du paquet sélectionné (Cartes, Types de révision, Statistiques).</p>
+    <ul><li class="pro">Le contexte du paquet tient dans le panneau</li><li class="pro">Passe bien à l'échelle avec beaucoup de paquets</li><li class="con">Deux clics pour changer de paquet et de révision</li><li class="con">Les initiales seules identifient mal les paquets</li></ul></div>
+</div>
+
+<div class="band opt">
+  <div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="app" id="C"></div></div>
+  <p class="hint">Mode replié par défaut : survolez ou cliquez une pastille pour ouvrir le menu flottant.</p></div>
+  <div class="notes"><h2>C. « À réviser » en tête</h2>
+    <p>Le menu commence par les révisions qui ont des cartes dues, tous paquets confondus, puis l'arbre complet des paquets. Replié, un survol de pastille ouvre un menu flottant sans décaler le contenu.</p>
+    <ul><li class="pro">Va droit à l'essentiel : ce qu'il faut réviser maintenant</li><li class="pro">Le menu flottant garde toute la largeur pour la révision</li><li class="con">Une même révision apparaît deux fois</li><li class="con">Le survol ne marche pas au tactile (clic nécessaire)</li></ul></div>
+</div>
+
+<script>
+{
+const decks=[
+ {id:"jp",name:"Japonais N5",color:"hsl(355 70% 60%)",cards:412,rt:[{id:"jp1",name:"Kanji → Sens",due:24,fav:1,g:[6,18,0]},{id:"jp2",name:"Sens → Kanji",due:12,g:[0,12,3]},{id:"jp3",name:"Lecture",due:0,g:[0,0,8]}]},
+ {id:"an",name:"Anatomie",color:"hsl(210 70% 56%)",cards:268,rt:[{id:"an1",name:"Os du squelette",due:8,fav:1,g:[2,6,4]},{id:"an2",name:"Muscles",due:31,g:[10,21,0]}]},
+ {id:"ca",name:"Capitales du monde",color:"hsl(150 50% 42%)",cards:197,rt:[{id:"ca1",name:"Pays → Capitale",due:3,fav:1,g:[0,3,11]},{id:"ca2",name:"Capitale → Pays",due:0,g:[0,0,5]}]},
+ {id:"en",name:"Vocabulaire anglais",color:"hsl(260 50% 62%)",cards:85,rt:[{id:"en1",name:"EN → FR",due:0,fav:1,g:[0,0,2]}]}];
+const I={
+ book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>',
+ panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+ chev:'<path d="m9 18 6-6-6-6"/>',
+ play:'<path d="m7 4 12 8-12 8z"/>',
+ home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+ table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'};
+const ic=(n,c="icon")=>`<svg class="${c}" viewBox="0 0 24 24">${I[n]}</svg>`;
+const star='<svg class="star" viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg>';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const tot=d=>d.rt.reduce((s,r)=>s+r.due,0);
+const cnt=n=>`<span class="cnt${n?" due":""}">${n}</span>`;
+const find=id=>{for(const d of decks)for(const r of d.rt)if(r.id===id)return[d,r];return[decks[0],decks[0].rt[0]]};
+const main=sel=>{const[d,r]=find(sel);const lab=[["Nouvelles","var(--new)"],["Maintenant","var(--now)"],["Plus tard","hsl(150 70% 45%)"]];
+ return `<div class="main"><div class="crumb">${esc(d.name)} › Révision</div><div class="mh"><h3>${esc(r.name)}</h3><button class="go">${r.due?`Réviser ${r.due}`:"Rien à réviser"}</button></div>
+ <div class="groups">${lab.map((l,i)=>`<span class="grp"><span class="dot" style="background:${l[1]}"></span>${l[0]} · ${r.g[i]}</span>`).join("")}</div>
+ <div class="flash"><div><b>${r.due?"日":"✓"}</b><span>${r.due?`Carte 1 sur ${r.due} · ${esc(d.name)}`:"Toutes les cartes sont à jour"}</span></div></div></div>`};
+const sample={jp:[["日","soleil, jour"],["月","lune, mois"],["水","eau"],["火","feu"],["木","arbre"]],an:[["Fémur","Os de la cuisse"],["Tibia","Os de la jambe"],["Biceps","Fléchisseur du coude"],["Deltoïde","Muscle de l'épaule"],["Sternum","Os du thorax"]],ca:[["Pérou","Lima"],["Kenya","Nairobi"],["Canada","Ottawa"],["Vietnam","Hanoï"],["Chili","Santiago"]],en:[["Thorough","Minutieux"],["Wary","Méfiant"],["Gist","L'essentiel"],["Bleak","Morne"],["Eager","Impatient"]]};
+const sts=[["Maintenant","var(--now)"],["Nouvelle","var(--new)"],["Demain","hsl(150 70% 45%)"],["< 1h","hsl(20 90% 60%)"],["> 1 sem.","hsl(260 55% 65%)"]];
+const deckMain=d=>`<div class="main"><div class="crumb">Mes paquets › ${esc(d.name)}</div><div class="mh"><h3>${esc(d.name)}</h3><button class="go">${ic("plus")} Carte</button></div>
+ <div class="tabs"><span class="tab on">${ic("table")}Cartes</span><span class="tab">${ic("list")}Types de révision</span><span class="tab">${ic("chart")}Statistiques</span></div>
+ <div class="tw"><table><thead><tr><th>Recto</th><th>Verso</th><th>Statut</th></tr></thead><tbody>${sample[d.id].map((r,i)=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="st"><span class="dot" style="background:${sts[i][1]}"></span>${sts[i][0]}</span></td></tr>`).join("")}</tbody></table></div>
+ <p class="hint">${d.cards} cartes</p></div>`;
+const brand=(t,lbl)=>`<div class="brand"><span class="logo">${ic("book")}</span>${lbl?"Memora":""}<button class="tbtn" data-t="1" aria-label="Replier le menu">${ic(t)}</button></div>`;
+
+/* A: tree */
+const A={el:document.getElementById("A"),c:false,open:new Set(["jp","an"]),sel:"jp1"};
+A.draw=()=>{const s=A;let nav;const isDeck=s.sel.startsWith("deck:"),dk=isDeck?s.sel.slice(5):null;
+ if(s.c){nav=`<div class="nav" style="padding:4px 10px;display:grid;gap:8px;justify-items:center;align-content:start">${decks.map(d=>`<button class="dk${dk===d.id||d.rt.some(r=>r.id===s.sel)?" on":""}" style="background:${d.color}" data-p="${d.id}" title="Ouvrir ${esc(d.name)}">${esc(d.name[0])}${tot(d)?`<span class="badge">${tot(d)}</span>`:""}</button>`).join("")}</div>`}
+ else{nav=`<div class="nav"><button class="row">${ic("home")}<span class="lbl">Mes paquets</span></button><div class="sec">Paquets</div>${decks.map(d=>{const o=s.open.has(d.id);return `<div class="${o?"open":""}"><div class="row deck${dk===d.id?" on":""}"><button class="chv" data-x="${d.id}" aria-label="Déplier">${ic("chev","icon chev")}</button><span class="dl" data-p="${d.id}" title="Ouvrir la table"><span class="dot" style="background:${d.color}"></span><span class="lbl">${esc(d.name)}</span>${o?`<span class="qa">${ic("table")}</span>`:cnt(tot(d))}</span></div>${o?`<button class="row sub${dk===d.id?" on":""}" data-p="${d.id}">${ic("table")}<span class="lbl">Cartes</span><span class="cnt">${d.cards}</span></button>`+d.rt.map(r=>`<button class="row sub${r.id===s.sel?" on":""}" data-r="${r.id}">${ic("play")}<span class="lbl">${esc(r.name)}</span>${r.fav?star:""}${cnt(r.due)}</button>`).join(""):""}</div>`}).join("")}<button class="row" style="color:var(--mutedfg)">${ic("plus")}<span class="lbl">Nouveau paquet</span></button></div>`}
+ s.el.innerHTML=`<aside class="side${s.c?"":" wide"}" style="width:${s.c?60:250}px">${brand(s.c?"chev":"panel",!s.c)}${nav}<div class="foot"><button class="row">${ic("cog")}${s.c?"":'<span class="lbl">Compte</span>'}</button></div></aside>${isDeck?deckMain(decks.find(d=>d.id===dk)):main(s.sel)}`};
+A.el.addEventListener("click",e=>{const t=e.target.closest("[data-t],[data-x],[data-p],[data-r]");if(!t)return;
+ if(t.dataset.t)A.c=!A.c;else if(t.dataset.r)A.sel=t.dataset.r;
+ else if(t.dataset.x){const i=t.dataset.x;A.open.has(i)?A.open.delete(i):A.open.add(i)}
+ else{A.sel="deck:"+t.dataset.p;if(!A.c)A.open.add(t.dataset.p)}A.draw()});
+
+/* B: rail + panel */
+const B={el:document.getElementById("B"),shut:false,deck:"an",sel:"an2"};
+B.draw=()=>{const s=B,d=decks.find(x=>x.id===s.deck);
+ s.el.innerHTML=`<nav class="rail"><span class="logo" style="margin-bottom:6px">${ic("book")}</span>${decks.map(x=>`<button class="dk${x.id===s.deck?" on":""}" style="background:${x.color}" data-d="${x.id}" title="${esc(x.name)}">${esc(x.name.split(" ").map(w=>w[0]).join("").slice(0,2))}${tot(x)?`<span class="badge">${tot(x)}</span>`:""}</button>`).join("")}<button class="dk" style="background:var(--muted);color:var(--mutedfg)">${ic("plus")}</button><span style="flex:1"></span><button class="tbtn" style="margin:0" data-t="1" aria-label="Replier le panneau">${ic("panel")}</button></nav>
+ <aside class="panel${s.shut?" shut":""}"><div class="ph"><span class="lbl" style="overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</span><span class="cnt" style="margin-left:auto">${d.cards} cartes</span></div><div class="nav" style="padding-top:6px"><div class="sec" style="padding-left:6px">Révisions</div>${d.rt.map(r=>`<button class="row${r.id===s.sel?" on":""}" data-r="${r.id}">${ic("play")}<span class="lbl">${esc(r.name)}</span>${r.fav?star:""}${cnt(r.due)}</button>`).join("")}<div class="sec" style="padding-left:6px">Paquet</div><button class="row">${ic("table")}<span class="lbl">Cartes</span></button><button class="row">${ic("list")}<span class="lbl">Types de révision</span></button><button class="row">${ic("chart")}<span class="lbl">Statistiques</span></button></div></aside>${main(s.sel)}`};
+B.el.addEventListener("click",e=>{const t=e.target.closest("[data-t],[data-d],[data-r]");if(!t)return;
+ if(t.dataset.t)B.shut=!B.shut;else if(t.dataset.r)B.sel=t.dataset.r;
+ else{B.deck=t.dataset.d;B.shut=false;B.sel=decks.find(x=>x.id===B.deck).rt[0].id}B.draw()});
+
+/* C: due-first, collapsed with flyout */
+const C={el:document.getElementById("C"),c:true,fly:null,sel:"an2"};
+C.draw=()=>{const s=C;const due=decks.flatMap(d=>d.rt.filter(r=>r.due).map(r=>[d,r])).sort((a,b)=>b[1].due-a[1].due);
+ const deckRows=d=>d.rt.map(r=>`<button class="row sub${r.id===s.sel?" on":""}" data-r="${r.id}" style="padding-left:24px"><span class="lbl">${esc(r.name)}</span>${cnt(r.due)}</button>`).join("");
+ let side;
+ if(s.c){side=`<aside class="side" style="width:68px">${brand("chev",false)}<div class="nav" style="display:grid;gap:8px;justify-items:center;align-content:start;padding-top:4px"><button class="dk" style="background:var(--now)" data-f="due" title="À réviser">${ic("play")}<span class="badge">${due.reduce((a,x)=>a+x[1].due,0)}</span></button><span style="width:24px;height:1px;background:var(--border)"></span>${decks.map(d=>`<button class="dk${d.rt.some(r=>r.id===s.sel)?" on":""}" style="background:${d.color}" data-f="${d.id}" title="${esc(d.name)}">${esc(d.name[0])}</button>`).join("")}</div></aside>`;
+  if(s.fly){const d=decks.find(x=>x.id===s.fly);side+=`<div class="fly"><div class="sec" style="padding-left:8px">${s.fly==="due"?"À réviser":esc(d.name)}</div>${s.fly==="due"?due.map(([d,r])=>`<button class="row${r.id===s.sel?" on":""}" data-r="${r.id}"><span class="dot" style="background:${d.color}"></span><span class="lbl">${esc(r.name)}</span>${cnt(r.due)}</button>`).join(""):deckRows(d)+`<button class="row sub" style="padding-left:24px">${ic("table")}<span class="lbl">Ouvrir le paquet</span></button>`}</div>`}}
+ else{side=`<aside class="side wide" style="width:260px">${brand("panel",true)}<div class="nav"><div class="sec" style="color:var(--now);font-weight:600">À réviser</div>${due.map(([d,r])=>`<button class="row${r.id===s.sel?" on":""}" data-r="${r.id}"><span class="dot" style="background:${d.color}"></span><span class="lbl">${esc(r.name)} <span style="color:var(--mutedfg);font-weight:400">· ${esc(d.name)}</span></span>${cnt(r.due)}</button>`).join("")}<div class="sec">Paquets</div>${decks.map(d=>`<button class="row">${ic("book")}<span class="lbl">${esc(d.name)}</span><span class="cnt">${d.cards}</span></button>${d.rt.some(r=>r.id===s.sel)?deckRows(d):""}`).join("")}</div></aside>`}
+ s.el.innerHTML=side+main(s.sel)};
+C.el.addEventListener("mouseover",e=>{if(!C.c)return;const t=e.target.closest("[data-f]");if(t&&C.fly!==t.dataset.f){C.fly=t.dataset.f;C.draw()}});
+C.el.addEventListener("mouseleave",()=>{if(C.fly){C.fly=null;C.draw()}});
+C.el.addEventListener("click",e=>{const t=e.target.closest("[data-t],[data-f],[data-r]");
+ if(!t){if(C.fly&&!e.target.closest(".fly")){C.fly=null;C.draw()}return}
+ if(t.dataset.t){C.c=!C.c;C.fly=null}else if(t.dataset.f)C.fly=C.fly===t.dataset.f?null:t.dataset.f;else{C.sel=t.dataset.r;C.fly=null}C.draw()});
+
+A.draw();B.draw();C.draw();
+}
+</script>
+</body>
+</html>

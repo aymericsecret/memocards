@@ -1,11 +1,12 @@
-import { Plus, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Tag } from "../shared/types";
 import {
   useAddCardTagMutation,
   useCreateTagMutation,
   useRemoveCardTagMutation
 } from "./card-queries";
+import { Input } from "../design-system";
 
 interface CardTagPickerProps {
   allTags: Tag[];
@@ -17,8 +18,10 @@ interface CardTagPickerProps {
 export function CardTagPicker({ allTags, cardId, cardTags, deckId }: CardTagPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [newTag, setNewTag] = useState("");
+  const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const createTagMutation = useCreateTagMutation(deckId);
   const addTagMutation = useAddCardTagMutation(deckId);
   const removeTagMutation = useRemoveCardTagMutation(deckId);
@@ -32,6 +35,21 @@ export function CardTagPicker({ allTags, cardId, cardTags, deckId }: CardTagPick
         tag.name.toLowerCase().includes(newTag.trim().toLowerCase())
       )
     : availableTags;
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+
+    const trigger = ref.current?.querySelector<HTMLButtonElement>(".tag-add-button");
+    const panel = panelRef.current;
+    if (!trigger || !panel) return;
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const panelHeight = panel.offsetHeight;
+    const spaceBelow = window.innerHeight - triggerRect.bottom;
+    const spaceAbove = triggerRect.top;
+
+    setPlacement(spaceBelow < panelHeight + 12 && spaceAbove > spaceBelow ? "top" : "bottom");
+  }, [filteredTags.length, isOpen, newTag]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -105,8 +123,13 @@ export function CardTagPicker({ allTags, cardId, cardTags, deckId }: CardTagPick
       </div>
 
       {isOpen && (
-        <div className="tag-picker-panel">
-          <input
+        <div
+          className={placement === "top" ? "tag-picker-panel open-up" : "tag-picker-panel"}
+          ref={panelRef}
+        >
+          <Input
+            className="tag-picker-search"
+            leading={<Search size={15} />}
             value={newTag}
             onChange={(event) => setNewTag(event.target.value)}
             onKeyDown={(event) => {
@@ -118,7 +141,7 @@ export function CardTagPicker({ allTags, cardId, cardTags, deckId }: CardTagPick
                 setIsOpen(false);
               }
             }}
-            placeholder="Nouveau tag..."
+            placeholder="Search"
           />
           {filteredTags.length > 0 && (
             <div className="tag-picker-options">

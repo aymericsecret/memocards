@@ -16,6 +16,7 @@ import { ReviewTypesTab } from "../review/review-types-tab";
 import { useReviewTypesQuery } from "../review/review-type-queries";
 import { navigate } from "../shared/navigation";
 import type { CardRow, SideTemplate } from "../shared/types";
+import { SidebarToggle } from "../layout/app-sidebar";
 import { DeckActionsMenu } from "./deck-actions-menu";
 import { DeckShareModal } from "./deck-share-modal";
 import { useDeckQuery, useDeleteDeckMutation } from "./deck-queries";
@@ -91,7 +92,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
       sideFilled,
       sortDir,
       sortField,
-      reviewTypeId: deck?.defaultReviewTypeId ?? null
+      reviewTypeId: reviewTypesQuery.data?.find((reviewType) => reviewType.isFavorite)?.id ?? null
     }),
     [
       cardsPage,
@@ -103,7 +104,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
       sideFilled,
       sortDir,
       sortField,
-      deck?.defaultReviewTypeId
+      reviewTypesQuery.data
     ]
   );
 
@@ -117,25 +118,33 @@ export function DeckPage({ deckId }: { deckId: string }) {
     sideFilled,
     sortDir,
     sortField,
-    deck?.defaultReviewTypeId
+    reviewTypesQuery.data
   ]);
 
   const cardsQuery = useDeckCardsQuery(deckId, cardFilters);
   const cards = cardsQuery.data?.cards ?? [];
   const totalCount = cardsQuery.data?.totalCount ?? 0;
   const reviewTypes = reviewTypesQuery.data ?? [];
-  const defaultReviewType =
-    reviewTypes.find((reviewType) => reviewType.isDefault) ??
-    reviewTypes.find((reviewType) => reviewType.id === deck?.defaultReviewTypeId) ??
+  const favoriteReviewType =
+    reviewTypes.find((reviewType) => reviewType.isFavorite) ??
     null;
   const createCardMutation = useCreateCardMutation(deckId);
   const updateCardMutation = useUpdateCardMutation(deckId);
   const deleteCardMutation = useDeleteCardMutation(deckId);
   const deleteDeckMutation = useDeleteDeckMutation();
+  const deckTabs: Array<{
+    icon: typeof TableIcon;
+    label: string;
+    value: "cards" | "review-types" | "stats";
+  }> = [
+    { icon: TableIcon, label: "Cartes", value: "cards" },
+    { icon: ListChecks, label: "Types de revision", value: "review-types" },
+    { icon: BarChart3, label: "Statistiques", value: "stats" }
+  ];
 
   const focusCell = useCallback((row: string, col: number) => {
-    const next = tableRef.current?.querySelector<HTMLInputElement>(
-      `input[data-row="${row}"][data-col="${col}"]`
+    const next = tableRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      `input[data-row="${row}"][data-col="${col}"], textarea[data-row="${row}"][data-col="${col}"]`
     );
     next?.focus();
     next?.select();
@@ -196,7 +205,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
     return <div className="loading-page">Paquet introuvable</div>;
   }
 
-  const reviewStartControl = defaultReviewType ? (
+  const reviewStartControl = favoriteReviewType ? (
     <div
       className={
         reviewTypes.length > 1
@@ -206,12 +215,12 @@ export function DeckPage({ deckId }: { deckId: string }) {
     >
       <Button
         className="deck-start-review"
-        disabled={defaultReviewType.dueCount === 0}
-        onClick={() => navigate(`/review-type/${defaultReviewType.id}`)}
+        disabled={favoriteReviewType.dueCount === 0}
+        onClick={() => navigate(`/review-type/${favoriteReviewType.id}`)}
       >
         <Play size={16} fill="currentColor" />
         <span className="review-button-label">Reviser</span>
-        <span>{defaultReviewType.dueCount}</span>
+        <span>{favoriteReviewType.dueCount}</span>
       </Button>
       {reviewTypes.length > 1 && (
         <ActionMenu className="deck-review-type-menu" label="Choisir le type de revision">
@@ -236,6 +245,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
       <header className="topbar">
         <div className="container deck-topbar">
           <div className="deck-topbar-left">
+            <SidebarToggle />
             <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Retour">
               <ArrowLeft size={18} />
             </Button>
@@ -270,30 +280,30 @@ export function DeckPage({ deckId }: { deckId: string }) {
         </div>
         {deck.description && <p className="deck-description">{deck.description}</p>}
 
-        <div className="tabs-list">
-          <button
-            className={activeTab === "cards" ? "tab active" : "tab"}
-            onClick={() => setActiveTab("cards")}
-          >
-            <TableIcon size={14} /> Cartes
-          </button>
-          <button
-            className={activeTab === "review-types" ? "tab active" : "tab"}
-            onClick={() => setActiveTab("review-types")}
-          >
-            <ListChecks size={14} /> Types de revision
-          </button>
-          <button
-            className={activeTab === "stats" ? "tab active" : "tab"}
-            onClick={() => setActiveTab("stats")}
-          >
-            <BarChart3 size={14} /> Statistiques
-          </button>
+        <div className="tabs-list" role="tablist">
+          {deckTabs.map((tab) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.value;
+
+            return (
+              <button
+                aria-selected={selected}
+                className={selected ? "tab active" : "tab"}
+                key={tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                role="tab"
+                type="button"
+              >
+                <Icon size={14} /> {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === "cards" ? (
           <div className="cards-tab-content">
             <CardFilters
+              deckId={deckId}
               search={search}
               selectedStatuses={selectedStatuses}
               selectedTagIds={selectedTagIds}
@@ -313,10 +323,12 @@ export function DeckPage({ deckId }: { deckId: string }) {
             />
 
             <Button
+              aria-label="Creer une carte"
               className="mobile-create-card-button"
               onClick={() => setIsNewCardModalOpen(true)}
+              title="Creer une carte"
             >
-              <Plus size={16} /> Creer une carte
+              <Plus size={22} />
             </Button>
 
             <CardTable

@@ -17,21 +17,25 @@ const deckParamsSchema = z.object({
 });
 
 const createReviewTypeBodySchema = z.object({
+  backSidePosition: z.number().int().min(0).nullable().optional(),
   name: z.string().trim().min(1),
   frontSidePosition: z.number().int().min(0),
   tagId: z.string().uuid().nullable().optional()
 });
 
 const updateReviewTypeBodySchema = z.object({
+  backSidePosition: z.number().int().min(0).nullable().optional(),
   name: z.string().trim().min(1).optional(),
   requestRetention: z.number().min(0.7).max(0.97).optional(),
   tagId: z.string().uuid().nullable().optional()
 });
 
 const dueCardsQuerySchema = z.object({
+  excludeCardIds: z.string().optional(),
   groups: z.string().optional(),
   page: z.coerce.number().int().min(0).default(0),
-  pageSize: z.coerce.number().int().min(1).max(100).default(50)
+  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+  snapshotAt: z.string().datetime().optional()
 });
 
 const submitReviewBodySchema = z.object({
@@ -57,6 +61,13 @@ function parseReviewGroups(value: string | undefined) {
   return values.map((group) => z.enum(reviewGroupKeys).parse(group));
 }
 
+function parseUuidCsv(value: string | undefined) {
+  const values = parseCsv(value);
+  if (!values) return null;
+
+  return values.map((id) => z.string().uuid().parse(id));
+}
+
 export async function registerReviewTypeRoutes(app: FastifyInstance) {
   app.get("/decks/:deckId/review-types", async (request) => {
     const params = deckParamsSchema.parse(request.params);
@@ -73,6 +84,7 @@ export async function registerReviewTypeRoutes(app: FastifyInstance) {
     const repository = Container.get(ReviewTypesRepository);
 
     const reviewType = await repository.create({
+      backSidePosition: body.backSidePosition ?? null,
       deckId: params.deckId,
       frontSidePosition: body.frontSidePosition,
       name: body.name,
@@ -112,12 +124,12 @@ export async function registerReviewTypeRoutes(app: FastifyInstance) {
     return repository.delete(params.reviewTypeId);
   });
 
-  app.put("/decks/:deckId/default-review-type/:reviewTypeId", async (request) => {
+  app.put("/decks/:deckId/favorite-review-type/:reviewTypeId", async (request) => {
     const deckParams = deckParamsSchema.parse(request.params);
     const reviewTypeParams = paramsSchema.parse(request.params);
     const repository = Container.get(ReviewTypesRepository);
 
-    return repository.setDefault(deckParams.deckId, reviewTypeParams.reviewTypeId);
+    return repository.setFavorite(deckParams.deckId, reviewTypeParams.reviewTypeId);
   });
 
   app.post("/review-types/:reviewTypeId/reset-progress", async (request) => {
@@ -134,9 +146,11 @@ export async function registerReviewTypeRoutes(app: FastifyInstance) {
 
     return repository.getDueReviewCards({
       reviewTypeId: params.reviewTypeId,
+      excludeCardIds: parseUuidCsv(query.excludeCardIds),
       groups: parseReviewGroups(query.groups),
       limit: query.pageSize,
-      offset: query.page * query.pageSize
+      offset: query.page * query.pageSize,
+      snapshotAt: query.snapshotAt ?? new Date().toISOString()
     });
   });
 

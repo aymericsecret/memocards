@@ -6,10 +6,11 @@ interface ReviewTypeRow {
   name: string;
   deck_id: string;
   front_side_position: number;
+  back_side_position: number | null;
   request_retention: number;
   tag_id: string | null;
   created_at: string;
-  is_default: boolean;
+  is_favorite: boolean;
   total_cards: string;
   due_count: string;
   new_count: string;
@@ -26,12 +27,14 @@ interface ReviewTypeDetailRow {
   name: string;
   deck_id: string;
   front_side_position: number;
+  back_side_position: number | null;
   request_retention: number;
   tag_id: string | null;
-  is_default: boolean;
+  is_favorite: boolean;
 }
 
 export interface CreateReviewTypeInput {
+  backSidePosition?: number | null;
   deckId: string;
   frontSidePosition: number;
   name: string;
@@ -39,6 +42,7 @@ export interface CreateReviewTypeInput {
 }
 
 export interface UpdateReviewTypeInput {
+  backSidePosition?: number | null;
   name?: string;
   requestRetention?: number;
   tagId?: string | null;
@@ -58,7 +62,6 @@ export class ReviewTypesRepository {
       with review_types_with_cards as (
         select
           rt.*,
-          d.default_review_type_id = rt.id as is_default,
           c.id as card_id,
           rtc.id as rtc_id,
           rtc.due,
@@ -72,7 +75,6 @@ export class ReviewTypesRepository {
             else 'later'
           end as review_group
         from review_types rt
-        join decks d on d.id = rt.deck_id
         left join cards c
           on c.deck_id = rt.deck_id
          and (
@@ -82,6 +84,23 @@ export class ReviewTypesRepository {
              from card_tags ct
              where ct.card_id = c.id
                and ct.tag_id = rt.tag_id
+           )
+         )
+         and exists (
+           select 1
+           from card_sides front_side
+           where front_side.card_id = c.id
+             and front_side.position = rt.front_side_position
+             and btrim(front_side.content) <> ''
+         )
+         and (
+           rt.back_side_position is null
+           or exists (
+             select 1
+             from card_sides back_side
+             where back_side.card_id = c.id
+               and back_side.position = rt.back_side_position
+               and btrim(back_side.content) <> ''
            )
          )
         left join review_type_cards rtc
@@ -94,10 +113,11 @@ export class ReviewTypesRepository {
         name,
         deck_id,
         front_side_position,
+        back_side_position,
         request_retention,
         tag_id,
         created_at,
-        is_default,
+        is_favorite,
         count(card_id) as total_cards,
         count(card_id) filter (where rtc_id is null or due <= now()) as due_count,
         count(card_id) filter (where review_group = 'new') as new_count,
@@ -113,13 +133,14 @@ export class ReviewTypesRepository {
         name,
         deck_id,
         front_side_position,
+        back_side_position,
         request_retention,
         tag_id,
         created_at,
-        is_default
+        is_favorite
       order by created_at asc
       `,
-      [deckId]
+      [deckId],
     );
 
     return result.rows.map((row) => ({
@@ -127,9 +148,10 @@ export class ReviewTypesRepository {
       name: row.name,
       deckId: row.deck_id,
       frontSidePosition: row.front_side_position,
+      backSidePosition: row.back_side_position,
       requestRetention: row.request_retention,
       tagId: row.tag_id,
-      isDefault: row.is_default,
+      isFavorite: row.is_favorite,
       dueCount: Number(row.due_count),
       totalCards: Number(row.total_cards),
       groups: {
@@ -139,8 +161,8 @@ export class ReviewTypesRepository {
         in24h: Number(row.in24h_count),
         tomorrow: Number(row.tomorrow_count),
         inWeek: Number(row.in_week_count),
-        later: Number(row.later_count)
-      }
+        later: Number(row.later_count),
+      },
     }));
   }
 
@@ -152,14 +174,14 @@ export class ReviewTypesRepository {
         rt.name,
         rt.deck_id,
         rt.front_side_position,
+        rt.back_side_position,
         rt.request_retention,
         rt.tag_id,
-        d.default_review_type_id = rt.id as is_default
+        rt.is_favorite
       from review_types rt
-      join decks d on d.id = rt.deck_id
       where rt.id = $1::uuid
       `,
-      [reviewTypeId]
+      [reviewTypeId],
     );
 
     const row = result.rows[0];
@@ -170,20 +192,27 @@ export class ReviewTypesRepository {
       name: row.name,
       deckId: row.deck_id,
       frontSidePosition: row.front_side_position,
+      backSidePosition: row.back_side_position,
       requestRetention: row.request_retention,
       tagId: row.tag_id,
-      isDefault: row.is_default
+      isFavorite: row.is_favorite,
     };
   }
 
   async create(input: CreateReviewTypeInput) {
     const result = await this.database.query<{ id: string }>(
       `
-      insert into review_types (deck_id, name, front_side_position, tag_id)
-      values ($1::uuid, $2::text, $3::int, $4::uuid)
+      insert into review_types (deck_id, name, front_side_position, back_side_position, tag_id)
+      values ($1::uuid, $2::text, $3::int, $4::int, $5::uuid)
       returning id
       `,
-      [input.deckId, input.name.trim(), input.frontSidePosition, input.tagId ?? null]
+      [
+        input.deckId,
+        input.name.trim(),
+        input.frontSidePosition,
+        input.backSidePosition ?? null,
+        input.tagId ?? null,
+      ],
     );
 
     return { id: result.rows[0].id };
@@ -196,7 +225,8 @@ export class ReviewTypesRepository {
       set
         name = coalesce($2::text, name),
         request_retention = coalesce($3::double precision, request_retention),
-        tag_id = case when $5::boolean then $4::uuid else tag_id end
+        tag_id = case when $5::boolean then $4::uuid else tag_id end,
+        back_side_position = case when $7::boolean then $6::int else back_side_position end
       where id = $1::uuid
       `,
       [
@@ -204,8 +234,10 @@ export class ReviewTypesRepository {
         input.name?.trim() || null,
         input.requestRetention ?? null,
         input.tagId ?? null,
-        Object.hasOwn(input, "tagId")
-      ]
+        Object.hasOwn(input, "tagId"),
+        input.backSidePosition ?? null,
+        Object.hasOwn(input, "backSidePosition"),
+      ],
     );
 
     return { id: reviewTypeId };
@@ -217,21 +249,47 @@ export class ReviewTypesRepository {
       delete from review_types
       where id = $1::uuid
       `,
-      [reviewTypeId]
+      [reviewTypeId],
     );
 
     return { id: reviewTypeId };
   }
 
-  async setDefault(deckId: string, reviewTypeId: string) {
-    await this.database.query(
-      `
-      update decks
-      set default_review_type_id = $2::uuid
-      where id = $1::uuid
-      `,
-      [deckId, reviewTypeId]
-    );
+  async setFavorite(deckId: string, reviewTypeId: string) {
+    await this.database.transaction(async (client) => {
+      const reviewType = await client.query<{ id: string }>(
+        `
+        select id
+        from review_types
+        where id = $2::uuid
+          and deck_id = $1::uuid
+        for update
+        `,
+        [deckId, reviewTypeId],
+      );
+
+      if (!reviewType.rows[0]) return;
+
+      await client.query(
+        `
+        update review_types
+        set is_favorite = false
+        where deck_id = $1::uuid
+          and is_favorite
+        `,
+        [deckId],
+      );
+
+      await client.query(
+        `
+        update review_types
+        set is_favorite = true
+        where id = $2::uuid
+          and deck_id = $1::uuid
+        `,
+        [deckId, reviewTypeId],
+      );
+    });
 
     return { id: reviewTypeId };
   }
@@ -243,14 +301,14 @@ export class ReviewTypesRepository {
         delete from review_logs
         where review_type_id = $1::uuid
         `,
-        [reviewTypeId]
+        [reviewTypeId],
       );
       await client.query(
         `
         delete from review_type_cards
         where review_type_id = $1::uuid
         `,
-        [reviewTypeId]
+        [reviewTypeId],
       );
     });
 

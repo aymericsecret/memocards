@@ -1,12 +1,12 @@
-import { ArrowRight, BookOpen, Play, Plus, Settings, Star } from "lucide-react";
+import { ArrowRight, BookOpen, Play, Plus, Star } from "lucide-react";
 import { useState } from "react";
-import { useAuth } from "../auth/auth-context";
 import { Button } from "../design-system";
 import { formatLastReview } from "../shared/format";
 import { navigate } from "../shared/navigation";
 import type { ReviewType } from "../shared/types";
 import { useCreateDeckMutation, useDecksQuery } from "./deck-queries";
 import { NewDeckModal } from "./new-deck-modal";
+import { SidebarToggle } from "../layout/app-sidebar";
 
 type GroupKey = keyof ReviewType["groups"];
 
@@ -31,7 +31,6 @@ const groupColors: Record<GroupKey, string> = {
 };
 
 export function DecksPage() {
-  const auth = useAuth();
   const [creating, setCreating] = useState(false);
   const [selectionMap, setSelectionMap] = useState<Record<string, GroupKey[]>>({});
   const decksQuery = useDecksQuery();
@@ -53,27 +52,9 @@ export function DecksPage() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <div className="brand">
-            <div className="brand-icon">
-              <BookOpen size={16} />
-            </div>
-            <h1>Memora</h1>
-          </div>
-          <div className="topbar-user">
-            <span>{auth.user?.displayName || auth.user?.email}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Reglages du compte"
-              onClick={() => navigate("/account")}
-            >
-              <Settings size={18} />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <div className="mobile-page-bar">
+        <SidebarToggle />
+      </div>
 
       <main className="container dashboard-main">
         <div className="section-heading">
@@ -137,7 +118,7 @@ export function DecksPage() {
                           <div className="deck-review-row-head">
                             <div className="deck-review-title">
                               <h4>{reviewType.name}</h4>
-                              {reviewType.isDefault && (
+                              {reviewType.isFavorite && (
                                 <Star size={14} className="default-star" fill="currentColor" />
                               )}
                             </div>

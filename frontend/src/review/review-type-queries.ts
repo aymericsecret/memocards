@@ -4,12 +4,14 @@ import { api } from "../shared/api";
 import type { ReviewCard, ReviewType, ReviewTypeDetail } from "../shared/types";
 
 export interface CreateReviewTypeInput {
+  backSidePosition?: number | null;
   frontSidePosition: number;
   name: string;
   tagId?: string | null;
 }
 
 export interface UpdateReviewTypeInput {
+  backSidePosition?: number | null;
   name?: string;
   requestRetention?: number;
   tagId?: string | null;
@@ -17,8 +19,12 @@ export interface UpdateReviewTypeInput {
 
 export const reviewTypeKeys = {
   detail: (reviewTypeId: string) => ["reviewType", reviewTypeId] as const,
-  dueCards: (reviewTypeId: string, groups: string | null) =>
-    ["reviewTypeDueCards", reviewTypeId, groups] as const,
+  dueCards: (
+    reviewTypeId: string,
+    groups: string | null,
+    snapshotAt: string,
+    excludeCardIds: string
+  ) => ["reviewTypeDueCards", reviewTypeId, groups, snapshotAt, excludeCardIds] as const,
   list: (deckId: string) => ["reviewTypes", deckId] as const
 };
 
@@ -44,17 +50,33 @@ export function useReviewTypeQuery(reviewTypeId: string) {
   });
 }
 
-export function useDueReviewCardsQuery(reviewTypeId: string, groups: string | null) {
+export function useDueReviewCardsQuery(
+  reviewTypeId: string,
+  groups: string | null,
+  snapshotAt: string,
+  excludeCardIds: string[]
+) {
+  const excludeCardIdsKey = excludeCardIds.join(",");
+
   return useQuery({
-    queryKey: reviewTypeKeys.dueCards(reviewTypeId, groups),
+    queryKey: reviewTypeKeys.dueCards(reviewTypeId, groups, snapshotAt, excludeCardIdsKey),
     queryFn: async () => {
-      const query = new URLSearchParams({ pageSize: "100" });
+      const query = new URLSearchParams({
+        page: "0",
+        pageSize: "100",
+        snapshotAt
+      });
       if (groups) query.set("groups", groups);
+      if (excludeCardIdsKey) query.set("excludeCardIds", excludeCardIdsKey);
 
       return api<{ cards: ReviewCard[]; totalCount: number }>(
         `/review-types/${reviewTypeId}/due-cards?${query.toString()}`
       );
-    }
+    },
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+    staleTime: Infinity
   });
 }
 
@@ -69,6 +91,7 @@ export function useCreateReviewTypeMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
     }
   });
 }
@@ -84,6 +107,7 @@ export function useUpdateReviewTypeMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
     }
   });
 }
@@ -98,17 +122,18 @@ export function useDeleteReviewTypeMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
       void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });
     }
   });
 }
 
-export function useSetDefaultReviewTypeMutation(deckId: string) {
+export function useSetFavoriteReviewTypeMutation(deckId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (reviewTypeId: string) =>
-      api<{ id: string }>(`/decks/${deckId}/default-review-type/${reviewTypeId}`, {
+      api<{ id: string }>(`/decks/${deckId}/favorite-review-type/${reviewTypeId}`, {
         method: "PUT"
       }),
     onSuccess: () => {
@@ -129,6 +154,7 @@ export function useResetReviewTypeProgressMutation(deckId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
+      void queryClient.invalidateQueries({ queryKey: deckKeys.all });
     }
   });
 }
@@ -143,7 +169,6 @@ export function useSubmitReviewMutation(reviewTypeId: string, deckId: string | n
         body: JSON.stringify(input)
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["reviewTypeDueCards", reviewTypeId] });
       if (deckId) {
         void queryClient.invalidateQueries({ queryKey: reviewTypeKeys.list(deckId) });
         void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });

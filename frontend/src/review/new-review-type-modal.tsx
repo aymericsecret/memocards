@@ -8,6 +8,7 @@ interface NewReviewTypeModalProps {
   templates: SideTemplate[];
   onClose: () => void;
   onCreateReviewType: (input: {
+    backSidePosition: number | null;
     frontSidePosition: number;
     name: string;
     tagId: string | null;
@@ -22,6 +23,7 @@ export function NewReviewTypeModal({
   onCreateReviewType
 }: NewReviewTypeModalProps) {
   const [frontSidePosition, setFrontSidePosition] = useState(templates[0]?.position ?? 0);
+  const [backSidePosition, setBackSidePosition] = useState("");
   const [name, setName] = useState("");
   const [tagId, setTagId] = useState("");
 
@@ -30,10 +32,12 @@ export function NewReviewTypeModal({
   const submit = async () => {
     if (!name.trim()) return;
     await onCreateReviewType({
+      backSidePosition: backSidePosition === "" ? null : Number(backSidePosition),
       frontSidePosition,
       name: name.trim(),
       tagId: tagId || null
     });
+    setBackSidePosition("");
     setName("");
     setTagId("");
     onClose();
@@ -53,8 +57,7 @@ export function NewReviewTypeModal({
         />
       </Field>
 
-      <label className="field">
-        <span>Face affichee</span>
+      <Field label="Face affichee">
         <select
           value={frontSidePosition}
           onChange={(event) => setFrontSidePosition(Number(event.target.value))}
@@ -65,10 +68,23 @@ export function NewReviewTypeModal({
             </option>
           ))}
         </select>
-      </label>
+      </Field>
 
-      <label className="field">
-        <span>Tag</span>
+      <Field label="Seconde face requise">
+        <select
+          value={backSidePosition}
+          onChange={(event) => setBackSidePosition(event.target.value)}
+        >
+          <option value="">Aucune</option>
+          {templates.map((template) => (
+            <option key={template.id} value={template.position}>
+              {template.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Tag">
         <select value={tagId} onChange={(event) => setTagId(event.target.value)}>
           <option value="">Toutes les cartes</option>
           {tags.map((tag) => (
@@ -77,11 +93,16 @@ export function NewReviewTypeModal({
             </option>
           ))}
         </select>
-      </label>
+      </Field>
 
-      <Button className="modal-submit" disabled={!name.trim()} onClick={() => void submit()}>
-        Creer le type de revision
-      </Button>
+      <div className="modal-footer">
+        <Button variant="outline" onClick={onClose}>
+          Annuler
+        </Button>
+        <Button className="modal-submit" disabled={!name.trim()} onClick={() => void submit()}>
+          Creer le type de revision
+        </Button>
+      </div>
     </Modal>
   );
 }
