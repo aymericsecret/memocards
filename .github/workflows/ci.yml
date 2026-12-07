@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   lint:
-    name: Lint and format (oxlint + oxfmt)
+    name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
