@@ -32,13 +32,19 @@ export const envVariablesSchema = z
     PORT: z.coerce.number().int().positive().default(8000),
     DATABASE_URL: z.string().url(),
     CORS_ALLOWED_ORIGINS: corsAllowedOriginsSchema,
-    AUTH_TOKEN_SECRET: z.string().min(32).optional()
+    AUTH_TOKEN_SECRET: z.string().min(32).optional(),
+    // Set by Railway in every deployed environment. NODE_ENV is not set there (setting it to
+    // production would drop devDependencies at build time), so it alone cannot detect a deploy.
+    RAILWAY_ENVIRONMENT_NAME: z.string().optional()
   })
-  .transform((value, context) => {
-    if (!value.AUTH_TOKEN_SECRET && value.NODE_ENV === "production") {
+  .transform(({ RAILWAY_ENVIRONMENT_NAME, ...value }, context) => {
+    const isDeployed = value.NODE_ENV === "production" || Boolean(RAILWAY_ENVIRONMENT_NAME);
+
+    // The fallback secret is public (it is in this repository): anyone could forge tokens with it.
+    if (!value.AUTH_TOKEN_SECRET && isDeployed) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "AUTH_TOKEN_SECRET is required in production"
+        message: "AUTH_TOKEN_SECRET is required in deployed environments"
       });
       return z.NEVER;
     }
