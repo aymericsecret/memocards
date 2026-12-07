@@ -17,7 +17,7 @@ export interface CardsQueryFilters {
 }
 
 export const cardKeys = {
-  detail: (cardId: string | null) => ["cardDetail", cardId] as const,
+  detail: (deckId: string, cardId: string | null) => ["cardDetail", deckId, cardId] as const,
   list: (deckId: string, filters: CardsQueryFilters) => ["deckCards", deckId, filters] as const
 };
 
@@ -79,14 +79,14 @@ export function useUpdateCardMutation(deckId: string) {
       cardId: string;
       sides: Array<{ content: string; label: string; position: number }>;
     }) =>
-      api<{ id: string }>(`/cards/${input.cardId}`, {
+      api<{ id: string }>(`/decks/${deckId}/cards/${input.cardId}`, {
         method: "PATCH",
         body: JSON.stringify({ sides: input.sides })
       }),
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({ queryKey: ["deckCards", deckId] });
       void queryClient.invalidateQueries({ queryKey: ["reviewTypeDueCards"] });
-      void queryClient.invalidateQueries({ queryKey: cardKeys.detail(input.cardId) });
+      void queryClient.invalidateQueries({ queryKey: cardKeys.detail(deckId, input.cardId) });
     }
   });
 }
@@ -96,7 +96,7 @@ export function useDeleteCardMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (cardId: string) =>
-      api<{ id: string }>(`/cards/${cardId}`, {
+      api<{ id: string }>(`/decks/${deckId}/cards/${cardId}`, {
         method: "DELETE"
       }),
     onSuccess: () => {
@@ -107,12 +107,12 @@ export function useDeleteCardMutation(deckId: string) {
   });
 }
 
-export function useCardDetailQuery(cardId: string | null) {
+export function useCardDetailQuery(deckId: string, cardId: string | null) {
   return useQuery({
     enabled: Boolean(cardId),
-    queryKey: cardKeys.detail(cardId),
+    queryKey: cardKeys.detail(deckId, cardId),
     queryFn: async () => {
-      const data = await api<{ card: CardDetail }>(`/cards/${cardId}/detail`);
+      const data = await api<{ card: CardDetail }>(`/decks/${deckId}/cards/${cardId}`);
       return data.card;
     }
   });
@@ -139,7 +139,7 @@ export function useUpdateTagMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (input: { tagId: string; name: string }) =>
-      api<Tag>(`/tags/${input.tagId}`, {
+      api<Tag>(`/decks/${deckId}/tags/${input.tagId}`, {
         method: "PATCH",
         body: JSON.stringify({ name: input.name })
       }),
@@ -158,7 +158,7 @@ export function useDeleteTagMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (tagId: string) =>
-      api<{ id: string }>(`/tags/${tagId}`, {
+      api<{ id: string }>(`/decks/${deckId}/tags/${tagId}`, {
         method: "DELETE"
       }),
     onSuccess: () => {
@@ -176,13 +176,16 @@ export function useAddCardTagMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (input: { cardId: string; tagId: string }) =>
-      api<{ cardId: string; tagId: string }>(`/cards/${input.cardId}/tags/${input.tagId}`, {
-        method: "PUT"
-      }),
+      api<{ cardId: string; tagId: string }>(
+        `/decks/${deckId}/cards/${input.cardId}/tags/${input.tagId}`,
+        {
+          method: "PUT"
+        }
+      ),
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({ queryKey: ["deckCards", deckId] });
       void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });
-      void queryClient.invalidateQueries({ queryKey: cardKeys.detail(input.cardId) });
+      void queryClient.invalidateQueries({ queryKey: cardKeys.detail(deckId, input.cardId) });
       void queryClient.invalidateQueries({ queryKey: ["reviewTypeDueCards"] });
     }
   });
@@ -193,13 +196,16 @@ export function useRemoveCardTagMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (input: { cardId: string; tagId: string }) =>
-      api<{ cardId: string; tagId: string }>(`/cards/${input.cardId}/tags/${input.tagId}`, {
-        method: "DELETE"
-      }),
+      api<{ cardId: string; tagId: string }>(
+        `/decks/${deckId}/cards/${input.cardId}/tags/${input.tagId}`,
+        {
+          method: "DELETE"
+        }
+      ),
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({ queryKey: ["deckCards", deckId] });
       void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });
-      void queryClient.invalidateQueries({ queryKey: cardKeys.detail(input.cardId) });
+      void queryClient.invalidateQueries({ queryKey: cardKeys.detail(deckId, input.cardId) });
       void queryClient.invalidateQueries({ queryKey: ["reviewTypeDueCards"] });
     }
   });

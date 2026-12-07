@@ -147,7 +147,7 @@ export function DeckShareModal({
     setDeletingShareId(publicShare.id);
 
     try {
-      await api<{ id: string }>(`/public-shares/${publicShare.id}`, {
+      await api<{ id: string }>(`/decks/${deckId}/public-shares/${publicShare.id}`, {
         method: "DELETE"
       });
       setShares((currentShares) =>

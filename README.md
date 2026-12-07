@@ -55,3 +55,17 @@ Initial backend API endpoints:
   - Query params: `search`, `tagIds`, `statuses`, `reviewTypeId`, `groups`, `sideFilled`, `sideEmpty`, `sortField`, `sortDir`, `page`, `pageSize`
 - `GET http://localhost:8000/api/review-types/:reviewTypeId/due-cards`
   - Query params: `groups`, `page`, `pageSize`
+
+## Tests
+
+Backend tests (Vitest) run against a real Postgres. Start the database with `docker compose up -d`, then:
+
+```sh
+npm run test --workspace memocards-backend
+```
+
+The run creates a `memocards_test` database if needed and migrates it (override with `TEST_DATABASE_URL`). Integration tests boot the server through `buildServer(createContext(db))` and call it with `app.inject()`.
+
+## API authorization
+
+Every request needs a `Bearer` token (there is no anonymous mode). Everything that belongs to a deck lives under `/api/decks/:deckId/...`: the `requireDeckAccess` hook checks once that the user owns the deck, and repositories scope every child resource (cards, tags, review types, shares) to that deck. `test/authorization.test.ts` checks every such route.

@@ -34,8 +34,14 @@ export function App() {
 function renderRoute(route: Route) {
   if (route.name === "account") return <AccountPage />;
   if (route.name === "deck") return <DeckPage key={route.deckId} deckId={route.deckId} />;
-  if (route.name === "reviewType") {
-    return <ReviewPage key={route.reviewTypeId} reviewTypeId={route.reviewTypeId} />;
+  if (route.name === "review") {
+    return (
+      <ReviewPage
+        key={route.reviewTypeId}
+        deckId={route.deckId}
+        reviewTypeId={route.reviewTypeId}
+      />
+    );
   }
 
   return <DecksPage />;

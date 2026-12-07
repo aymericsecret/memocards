@@ -2,7 +2,7 @@ import { ArrowRight, BookOpen, Play, Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../design-system";
 import { formatLastReview } from "../shared/format";
-import { navigate } from "../shared/navigation";
+import { navigate, reviewPath } from "../shared/navigation";
 import type { ReviewType } from "../shared/types";
 import { useCreateDeckMutation, useDecksQuery } from "./deck-queries";
 import { NewDeckModal } from "./new-deck-modal";
@@ -42,9 +42,7 @@ export function DecksPage() {
 
   const startReview = (reviewType: ReviewType) => {
     const selected = selectionMap[reviewType.id] ?? [];
-    const query = new URLSearchParams();
-    if (selected.length > 0) query.set("groups", selected.join(","));
-    navigate(`/review-type/${reviewType.id}${query.toString() ? `?${query.toString()}` : ""}`);
+    navigate(reviewPath(reviewType.deckId, reviewType.id, selected));
   };
 
   return (
