@@ -39,12 +39,12 @@ export async function registerDeckShareRoutes(app: FastifyInstance) {
   });
 }
 
+const notFound = (reply: FastifyReply) =>
+  reply.status(404).type("text/plain; charset=utf-8").send("Share not found");
+
 /** Anonymous exports, addressed by the share's secret token. */
 export async function registerPublicShareExportRoutes(app: FastifyInstance) {
   const { publicDeckShares } = app.ctx;
-
-  const notFound = (reply: FastifyReply) =>
-    reply.status(404).type("text/plain; charset=utf-8").send("Share not found");
 
   app.get("/public/shares/:token.json", async (request, reply) => {
     const { token } = publicShareParamsSchema.parse(request.params);
