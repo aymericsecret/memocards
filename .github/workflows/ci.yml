@@ -37,7 +37,7 @@ jobs:
         run: npx oxlint --format=github
 
   backend:
-    name: Backend (typecheck)
+    name: Backend
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -55,7 +55,7 @@ jobs:
         run: npm run typecheck --workspace memocards-backend
 
   frontend:
-    name: Frontend (typecheck + build)
+    name: Frontend
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
