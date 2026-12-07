@@ -18,10 +18,7 @@ export async function requireDeckAccess(request: FastifyRequest) {
     throw new NotFoundError("Deck not found");
   }
 
-  const hasAccess = await request.server.ctx.decks.canAccess(
-    parsed.data.deckId,
-    request.userId
-  );
+  const hasAccess = await request.server.ctx.decks.canAccess(parsed.data.deckId, request.userId);
   if (!hasAccess) {
     throw new NotFoundError("Deck not found");
   }

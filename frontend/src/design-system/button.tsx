@@ -27,12 +27,7 @@ export function Button({
     .join(" ");
 
   return (
-    <StyledButton
-      $size={size}
-      $variant={variant}
-      className={legacyClasses}
-      {...props}
-    >
+    <StyledButton $size={size} $variant={variant} className={legacyClasses} {...props}>
       {children}
     </StyledButton>
   );
@@ -68,8 +63,7 @@ const StyledButton = styled.button<{
             $size === "sm" ? theme.sizes.controlSm : theme.sizes.controlMd};
           border: 1px solid transparent;
           padding: 0 ${({ theme }) => ($size === "sm" ? theme.space[6] : theme.space[8])};
-          font-size: ${({ theme }) =>
-            $size === "sm" ? theme.fontSizes.sm : theme.fontSizes.md};
+          font-size: ${({ theme }) => ($size === "sm" ? theme.fontSizes.sm : theme.fontSizes.md)};
         `}
 
   ${({ $size, $variant, theme }) => {

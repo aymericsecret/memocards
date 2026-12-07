@@ -1,13 +1,4 @@
-import {
-  Bot,
-  Copy,
-  Download,
-  FileUp,
-  Printer,
-  Settings,
-  Tags,
-  Trash2
-} from "lucide-react";
+import { Bot, Copy, Download, FileUp, Printer, Settings, Tags, Trash2 } from "lucide-react";
 import { ActionMenu, ActionMenuItem } from "../design-system";
 import type { CardRow, SideTemplate } from "../shared/types";
 
@@ -57,28 +48,28 @@ export function DeckActionsMenu({
   return (
     <ActionMenu className="push-right" label="Menu du paquet">
       <ActionMenuItem pending>
-          <FileUp size={15} /> Importer CSV
+        <FileUp size={15} /> Importer CSV
       </ActionMenuItem>
       <ActionMenuItem onClick={() => exportCards(deckName, templates, cards)}>
-          <Download size={15} /> Exporter CSV
+        <Download size={15} /> Exporter CSV
       </ActionMenuItem>
       <ActionMenuItem pending>
-          <Copy size={15} /> Dupliquer
+        <Copy size={15} /> Dupliquer
       </ActionMenuItem>
       <ActionMenuItem onClick={() => window.print()}>
-          <Printer size={15} /> Imprimer
+        <Printer size={15} /> Imprimer
       </ActionMenuItem>
       <ActionMenuItem onClick={onOpenShare}>
-          <Bot size={15} /> Partager a l'IA
+        <Bot size={15} /> Partager a l'IA
       </ActionMenuItem>
       <ActionMenuItem onClick={onOpenTags}>
-          <Tags size={15} /> Gerer les tags
+        <Tags size={15} /> Gerer les tags
       </ActionMenuItem>
       <ActionMenuItem onClick={onOpenSettings}>
-          <Settings size={15} /> Reglages du paquet
+        <Settings size={15} /> Reglages du paquet
       </ActionMenuItem>
       <ActionMenuItem className="danger-menu-item" onClick={onDeleteDeck}>
-          <Trash2 size={15} /> Supprimer
+        <Trash2 size={15} /> Supprimer
       </ActionMenuItem>
     </ActionMenu>
   );

@@ -258,9 +258,7 @@ export class ReviewTypesRepository {
     await this.getById(deckId, reviewTypeId);
 
     await this.database.transaction(async (client) => {
-      await client.query(`delete from review_logs where review_type_id = $1::uuid`, [
-        reviewTypeId
-      ]);
+      await client.query(`delete from review_logs where review_type_id = $1::uuid`, [reviewTypeId]);
       await client.query(`delete from review_type_cards where review_type_id = $1::uuid`, [
         reviewTypeId
       ]);

@@ -85,10 +85,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     const body = updatePasswordSchema.parse(request.body);
     const user = await users.findById(request.userId);
 
-    if (
-      !user?.password_hash ||
-      !(await verifyPassword(body.currentPassword, user.password_hash))
-    ) {
+    if (!user?.password_hash || !(await verifyPassword(body.currentPassword, user.password_hash))) {
       throw new BadRequestError("Invalid current password");
     }
 

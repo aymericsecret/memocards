@@ -1,7 +1,11 @@
 import { BarChart3, BookOpen, CalendarCheck, Clock, Flame, Info, TrendingUp } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
-import { useDeckStatsQuery, type DeckReviewHistoryPoint, type DeckReviewStats } from "./deck-stats-queries";
+import {
+  useDeckStatsQuery,
+  type DeckReviewHistoryPoint,
+  type DeckReviewStats
+} from "./deck-stats-queries";
 
 const progressColors = {
   known: "hsl(150 70% 55%)",
@@ -93,7 +97,11 @@ function PerReviewStats({ stats }: { stats: DeckReviewStats }) {
       <div className="stats-left">
         <div className="hero-stat-grid">
           <HeroStat icon={<BookOpen size={16} />} label="Cartes" value={stats.totalCards} />
-          <HeroStat icon={<TrendingUp size={16} />} label="Revisions totales" value={stats.totalReviews} />
+          <HeroStat
+            icon={<TrendingUp size={16} />}
+            label="Revisions totales"
+            value={stats.totalReviews}
+          />
         </div>
 
         <div className="stats-panel">
@@ -124,18 +132,34 @@ function PerReviewStats({ stats }: { stats: DeckReviewStats }) {
             </div>
             <div className="progress-stack">
               {stats.knownCount > 0 && (
-                <span style={{ width: `${pct(stats.knownCount)}%`, backgroundColor: progressColors.known }} />
+                <span
+                  style={{
+                    width: `${pct(stats.knownCount)}%`,
+                    backgroundColor: progressColors.known
+                  }}
+                />
               )}
               {stats.learningCount > 0 && (
-                <span style={{ width: `${pct(stats.learningCount)}%`, backgroundColor: progressColors.learning }} />
+                <span
+                  style={{
+                    width: `${pct(stats.learningCount)}%`,
+                    backgroundColor: progressColors.learning
+                  }}
+                />
               )}
               {stats.newCount > 0 && (
-                <span style={{ width: `${pct(stats.newCount)}%`, backgroundColor: progressColors.new }} />
+                <span
+                  style={{ width: `${pct(stats.newCount)}%`, backgroundColor: progressColors.new }}
+                />
               )}
             </div>
             <div className="progress-legend">
               <LegendDot color={progressColors.known} label="Acquises" value={stats.knownCount} />
-              <LegendDot color={progressColors.learning} label="En apprentissage" value={stats.learningCount} />
+              <LegendDot
+                color={progressColors.learning}
+                label="En apprentissage"
+                value={stats.learningCount}
+              />
               <LegendDot color={progressColors.new} label="Non vues" value={stats.newCount} />
             </div>
           </div>
@@ -289,7 +313,15 @@ function LegendDot({ color, label, value }: { color: string; label: string; valu
   );
 }
 
-function DueRow({ count, highlight = false, label }: { count: number; highlight?: boolean; label: string }) {
+function DueRow({
+  count,
+  highlight = false,
+  label
+}: {
+  count: number;
+  highlight?: boolean;
+  label: string;
+}) {
   return (
     <div className="due-row">
       <span className={highlight ? "highlight" : ""}>

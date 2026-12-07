@@ -18,8 +18,7 @@ export interface UpdateReviewTypeInput {
 }
 
 export const reviewTypeKeys = {
-  detail: (deckId: string, reviewTypeId: string) =>
-    ["reviewType", deckId, reviewTypeId] as const,
+  detail: (deckId: string, reviewTypeId: string) => ["reviewType", deckId, reviewTypeId] as const,
   dueCards: (
     reviewTypeId: string,
     groups: string | null,

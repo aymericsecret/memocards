@@ -31,7 +31,8 @@ export function DeckShareModal({
   reviewTypes,
   templates
 }: DeckShareModalProps) {
-  const favoriteReviewType = reviewTypes.find((reviewType) => reviewType.isFavorite) ?? reviewTypes[0];
+  const favoriteReviewType =
+    reviewTypes.find((reviewType) => reviewType.isFavorite) ?? reviewTypes[0];
   const [reviewTypeId, setReviewTypeId] = useState(favoriteReviewType?.id ?? "");
   const [createdAfter, setCreatedAfter] = useState("");
   const [sidePositions, setSidePositions] = useState<number[]>(

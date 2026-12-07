@@ -31,9 +31,7 @@ export function CardTagPicker({ allTags, cardId, cardTags, deckId }: CardTagPick
     [allTags, cardTags]
   );
   const filteredTags = newTag.trim()
-    ? availableTags.filter((tag) =>
-        tag.name.toLowerCase().includes(newTag.trim().toLowerCase())
-      )
+    ? availableTags.filter((tag) => tag.name.toLowerCase().includes(newTag.trim().toLowerCase()))
     : availableTags;
 
   useLayoutEffect(() => {
@@ -154,7 +152,11 @@ export function CardTagPicker({ allTags, cardId, cardTags, deckId }: CardTagPick
           )}
           {newTag.trim() &&
             !allTags.some((tag) => tag.name.toLowerCase() === newTag.trim().toLowerCase()) && (
-              <button className="tag-create-button" type="button" onClick={() => void createAndAddTag()}>
+              <button
+                className="tag-create-button"
+                type="button"
+                onClick={() => void createAndAddTag()}
+              >
                 <Plus size={12} /> Creer "{newTag.trim()}"
               </button>
             )}

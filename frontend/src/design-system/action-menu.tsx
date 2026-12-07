@@ -1,12 +1,5 @@
 import { MoreHorizontal } from "lucide-react";
-import {
-  type MouseEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState
-} from "react";
+import { type MouseEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import styled from "styled-components";
 
 const actionMenuOpenEvent = "memocards:dropdown-open";

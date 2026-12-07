@@ -42,10 +42,18 @@ const deckRoutes: Route[] = [
   ["GET", (f) => `/api/decks/${f.deckId}/cards`],
   ["GET", (f) => `/api/decks/${f.deckId}/table-settings`],
   ["PUT", (f) => `/api/decks/${f.deckId}/table-settings`, () => ({ columns: {} })],
-  ["POST", (f) => `/api/decks/${f.deckId}/cards`, () => ({ sides: [{ position: 0, content: "x" }] })],
+  [
+    "POST",
+    (f) => `/api/decks/${f.deckId}/cards`,
+    () => ({ sides: [{ position: 0, content: "x" }] })
+  ],
   ["POST", (f) => `/api/decks/${f.deckId}/tags`, () => ({ name: "noun" })],
   ["GET", (f) => `/api/decks/${f.deckId}/review-types`],
-  ["POST", (f) => `/api/decks/${f.deckId}/review-types`, () => ({ name: "x", frontSidePosition: 1 })],
+  [
+    "POST",
+    (f) => `/api/decks/${f.deckId}/review-types`,
+    () => ({ name: "x", frontSidePosition: 1 })
+  ],
   ["GET", (f) => `/api/decks/${f.deckId}/public-shares`],
   [
     "POST",

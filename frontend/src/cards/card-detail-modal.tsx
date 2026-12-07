@@ -1,4 +1,14 @@
-import { Brain, CalendarCheck, Check, CreditCard, Loader2, Pencil, RotateCcw, TrendingUp, Zap } from "lucide-react";
+import {
+  Brain,
+  CalendarCheck,
+  Check,
+  CreditCard,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  TrendingUp,
+  Zap
+} from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Button, Modal, ModalHeader } from "../design-system";
 import type { CardDetail, Tag } from "../shared/types";
@@ -67,9 +77,7 @@ function CardDetailContent({
 
   useEffect(() => {
     setIsEditing(false);
-    setSideValues(
-      Object.fromEntries(card.sides.map((side) => [side.position, side.content]))
-    );
+    setSideValues(Object.fromEntries(card.sides.map((side) => [side.position, side.content])));
   }, [card.id, card.sides]);
 
   const saveCard = async () => {
@@ -189,10 +197,23 @@ function CardDetailContent({
       ) : (
         <>
           <section className="card-stat-grid">
-            <StatItem icon={<RotateCcw size={15} />} label="Revisions totales" value={String(card.reviewCount)} />
+            <StatItem
+              icon={<RotateCcw size={15} />}
+              label="Revisions totales"
+              value={String(card.reviewCount)}
+            />
             <StatItem icon={<Zap size={15} />} label="Erreurs" value={String(totalLapses)} />
-            <StatItem icon={<CalendarCheck size={15} />} label="Derniere revision" value={lastReview} small />
-            <StatItem icon={<TrendingUp size={15} />} label="Types actifs" value={String(card.reviewStates.length)} />
+            <StatItem
+              icon={<CalendarCheck size={15} />}
+              label="Derniere revision"
+              value={lastReview}
+              small
+            />
+            <StatItem
+              icon={<TrendingUp size={15} />}
+              label="Types actifs"
+              value={String(card.reviewStates.length)}
+            />
           </section>
 
           {card.reviewStates.length === 0 ? (

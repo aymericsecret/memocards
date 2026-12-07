@@ -1,12 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import {
-  learningStatusCsv,
-  pagination,
-  positionCsv,
-  reviewGroupCsv,
-  uuidCsv
-} from "./params.js";
+import { learningStatusCsv, pagination, positionCsv, reviewGroupCsv, uuidCsv } from "./params.js";
 
 const createDeckBodySchema = z.object({
   name: z.string().trim().min(1),

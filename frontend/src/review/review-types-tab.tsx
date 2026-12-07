@@ -1,10 +1,4 @@
-import {
-  Play,
-  Plus,
-  Settings,
-  Star,
-  Trash2
-} from "lucide-react";
+import { Play, Plus, Settings, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ActionMenu, ActionMenuItem, Button, ConfirmDialog } from "../design-system";
 import { navigate, reviewPath } from "../shared/navigation";
@@ -60,14 +54,10 @@ export function ReviewTypesTab({ deckId, reviewTypes, tags, templates }: ReviewT
   const resetProgressMutation = useResetReviewTypeProgressMutation(deckId);
 
   const frontLabel = (position: number) =>
-    templates.find((template) => template.position === position)?.label ??
-    `Position ${position}`;
+    templates.find((template) => template.position === position)?.label ?? `Position ${position}`;
 
   const selectedCount = (reviewType: ReviewType) =>
-    (selectionMap[reviewType.id] ?? []).reduce(
-      (sum, key) => sum + reviewType.groups[key],
-      0
-    );
+    (selectionMap[reviewType.id] ?? []).reduce((sum, key) => sum + reviewType.groups[key], 0);
 
   const startReview = (reviewType: ReviewType) => {
     const selected = selectionMap[reviewType.id] ?? [];
@@ -101,8 +91,7 @@ export function ReviewTypesTab({ deckId, reviewTypes, tags, templates }: ReviewT
           {reviewTypes.map((reviewType) => {
             const tag = tags.find((candidate) => candidate.id === reviewType.tagId);
             const selected = selectionMap[reviewType.id] ?? [];
-            const count =
-              selected.length > 0 ? selectedCount(reviewType) : reviewType.dueCount;
+            const count = selected.length > 0 ? selectedCount(reviewType) : reviewType.dueCount;
 
             return (
               <article

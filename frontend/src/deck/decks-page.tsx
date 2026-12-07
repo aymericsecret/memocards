@@ -38,10 +38,7 @@ export function DecksPage() {
   const decks = decksQuery.data ?? [];
 
   const selectedCount = (reviewType: ReviewType) =>
-    (selectionMap[reviewType.id] ?? []).reduce(
-      (sum, key) => sum + reviewType.groups[key],
-      0
-    );
+    (selectionMap[reviewType.id] ?? []).reduce((sum, key) => sum + reviewType.groups[key], 0);
 
   const startReview = (reviewType: ReviewType) => {
     const selected = selectionMap[reviewType.id] ?? [];
@@ -109,7 +106,8 @@ export function DecksPage() {
                   ) : (
                     deck.reviewTypes.map((reviewType) => {
                       const selected = selectionMap[reviewType.id] ?? [];
-                      const count = selected.length > 0 ? selectedCount(reviewType) : reviewType.dueCount;
+                      const count =
+                        selected.length > 0 ? selectedCount(reviewType) : reviewType.dueCount;
 
                       return (
                         <div className="deck-review-row" key={reviewType.id}>

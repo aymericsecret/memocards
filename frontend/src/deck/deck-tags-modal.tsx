@@ -111,7 +111,11 @@ export function DeckTagsModal({ deckId, isOpen, onClose, tags }: DeckTagsModalPr
                 <div className="row-actions">
                   {editingTagId === tag.id ? (
                     <>
-                      <Button size="icon" onClick={() => void updateTag(tag)} aria-label="Enregistrer">
+                      <Button
+                        size="icon"
+                        onClick={() => void updateTag(tag)}
+                        aria-label="Enregistrer"
+                      >
                         <Check size={15} />
                       </Button>
                       <Button
@@ -124,7 +128,12 @@ export function DeckTagsModal({ deckId, isOpen, onClose, tags }: DeckTagsModalPr
                       </Button>
                     </>
                   ) : (
-                    <Button size="icon" variant="ghost" onClick={() => startEditing(tag)} aria-label="Modifier">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => startEditing(tag)}
+                      aria-label="Modifier"
+                    >
                       <Pencil size={15} />
                     </Button>
                   )}

@@ -40,7 +40,12 @@ describe("decks and cards", () => {
       ["PATCH", { sides: [{ position: 0, content: "x" }] }],
       ["DELETE", undefined]
     ] as const) {
-      const response = await api.request(user, method, `/api/decks/${deck.id}/cards/${missing}`, body);
+      const response = await api.request(
+        user,
+        method,
+        `/api/decks/${deck.id}/cards/${missing}`,
+        body
+      );
       expect(response.status).toBe(404);
     }
   });
@@ -78,11 +83,16 @@ describe("decks and cards", () => {
       frontSidePosition: 2,
       backSidePosition: 1
     });
-    const backToRemoved = await api.request(user, "POST", `/api/decks/${deck.body.id}/review-types`, {
-      name: "A to C",
-      frontSidePosition: 0,
-      backSidePosition: 2
-    });
+    const backToRemoved = await api.request(
+      user,
+      "POST",
+      `/api/decks/${deck.body.id}/review-types`,
+      {
+        name: "A to C",
+        frontSidePosition: 0,
+        backSidePosition: 2
+      }
+    );
 
     const updated = await api.request(user, "PATCH", `/api/decks/${deck.body.id}/side-templates`, {
       sideLabels: ["A", "B"]
@@ -111,7 +121,11 @@ describe("decks and cards", () => {
     await createCard(api, user, deck.id, "cat", "chat", [tag.body.id]);
     await createCard(api, user, deck.id, "house", "maison");
 
-    const byTag = await api.request(user, "GET", `/api/decks/${deck.id}/cards?tagIds=${tag.body.id}`);
+    const byTag = await api.request(
+      user,
+      "GET",
+      `/api/decks/${deck.id}/cards?tagIds=${tag.body.id}`
+    );
     expect(byTag.body.totalCount).toBe(1);
 
     const bySearch = await api.request(user, "GET", `/api/decks/${deck.id}/cards?search=mais`);

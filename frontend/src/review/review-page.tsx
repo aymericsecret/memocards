@@ -1,13 +1,4 @@
-import {
-  ArrowLeft,
-  Check,
-  Pencil,
-  Loader2,
-  Minus,
-  Square,
-  X,
-  Zap
-} from "lucide-react";
+import { ArrowLeft, Check, Pencil, Loader2, Minus, Square, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CardTagPicker } from "../cards/card-tag-picker";
 import { createCardSidesPayload, useUpdateCardMutation } from "../cards/card-queries";
@@ -74,9 +65,7 @@ export function ReviewPage({ deckId, reviewTypeId }: { deckId: string; reviewTyp
     setSessionCards((currentCards) => {
       const nextCardsById = new Map(nextCards.map((card) => [card.cardId, card]));
       const currentCardIds = new Set(currentCards.map((card) => card.cardId));
-      const updatedCards = currentCards.map(
-        (card) => nextCardsById.get(card.cardId) ?? card
-      );
+      const updatedCards = currentCards.map((card) => nextCardsById.get(card.cardId) ?? card);
       const newCards = nextCards.filter((card) => !currentCardIds.has(card.cardId));
 
       return [...updatedCards, ...newCards];
@@ -84,13 +73,12 @@ export function ReviewPage({ deckId, reviewTypeId }: { deckId: string; reviewTyp
   }, [cardsQuery.data, excludedCardIds.length]);
 
   const pendingCards = useMemo(
-    () =>
-      sessionCards.filter((card) => !reviewedCardIds.includes(card.cardId)),
+    () => sessionCards.filter((card) => !reviewedCardIds.includes(card.cardId)),
     [reviewedCardIds, sessionCards]
   );
   const current = pendingCards[0] ?? null;
   const editableCard = editingCard
-    ? pendingCards.find((card) => card.cardId === editingCard.cardId) ?? editingCard
+    ? (pendingCards.find((card) => card.cardId === editingCard.cardId) ?? editingCard)
     : null;
   const totalDue = sessionTotalCount ?? cardsQuery.data?.totalCount ?? 0;
   const reviewedCount = reviewedCardIds.length;
@@ -160,7 +148,11 @@ export function ReviewPage({ deckId, reviewTypeId }: { deckId: string; reviewTyp
     );
   }
 
-  if (reviewTypeQuery.isLoading || (cardsQuery.isLoading && sessionCards.length === 0) || !reviewType) {
+  if (
+    reviewTypeQuery.isLoading ||
+    (cardsQuery.isLoading && sessionCards.length === 0) ||
+    !reviewType
+  ) {
     return (
       <div className="loading-page">
         <Loader2 className="spin" size={18} /> Chargement...
@@ -281,7 +273,6 @@ export function ReviewPage({ deckId, reviewTypeId }: { deckId: string; reviewTyp
                 </Button>
               ))}
             </div>
-
           </>
         )}
       </main>
@@ -354,7 +345,11 @@ function ReviewCardEditModal({
   const filledSidesCount = Object.values(values).filter((value) => value.trim()).length;
 
   return (
-    <Modal className="review-edit-card-modal-panel" labelledBy="review-edit-card-title" onClose={onClose}>
+    <Modal
+      className="review-edit-card-modal-panel"
+      labelledBy="review-edit-card-title"
+      onClose={onClose}
+    >
       <ModalHeader onClose={onClose}>
         <h2 id="review-edit-card-title">Modifier la carte</h2>
       </ModalHeader>

@@ -253,11 +253,7 @@ async function upsertSides(client: Queryable, cardId: string, sides: CardSideInp
   );
 }
 
-async function assertSidePositionsExist(
-  client: Queryable,
-  deckId: string,
-  sides: CardSideInput[]
-) {
+async function assertSidePositionsExist(client: Queryable, deckId: string, sides: CardSideInput[]) {
   const positions = [...new Set(sides.map((side) => side.position))];
   if (positions.length !== sides.length) {
     throw new BadRequestError("Duplicate side position");

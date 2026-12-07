@@ -1,9 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../shared/api";
 import { deckKeys } from "../deck/deck-queries";
 import type { CardDetail, CardRow, SideTemplate, Tag } from "../shared/types";
@@ -23,8 +18,7 @@ export interface CardsQueryFilters {
 
 export const cardKeys = {
   detail: (deckId: string, cardId: string | null) => ["cardDetail", deckId, cardId] as const,
-  list: (deckId: string, filters: CardsQueryFilters) =>
-    ["deckCards", deckId, filters] as const
+  list: (deckId: string, filters: CardsQueryFilters) => ["deckCards", deckId, filters] as const
 };
 
 export function useDeckCardsQuery(deckId: string, filters: CardsQueryFilters) {
@@ -182,9 +176,12 @@ export function useAddCardTagMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (input: { cardId: string; tagId: string }) =>
-      api<{ cardId: string; tagId: string }>(`/decks/${deckId}/cards/${input.cardId}/tags/${input.tagId}`, {
-        method: "PUT"
-      }),
+      api<{ cardId: string; tagId: string }>(
+        `/decks/${deckId}/cards/${input.cardId}/tags/${input.tagId}`,
+        {
+          method: "PUT"
+        }
+      ),
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({ queryKey: ["deckCards", deckId] });
       void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });
@@ -199,9 +196,12 @@ export function useRemoveCardTagMutation(deckId: string) {
 
   return useMutation({
     mutationFn: (input: { cardId: string; tagId: string }) =>
-      api<{ cardId: string; tagId: string }>(`/decks/${deckId}/cards/${input.cardId}/tags/${input.tagId}`, {
-        method: "DELETE"
-      }),
+      api<{ cardId: string; tagId: string }>(
+        `/decks/${deckId}/cards/${input.cardId}/tags/${input.tagId}`,
+        {
+          method: "DELETE"
+        }
+      ),
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({ queryKey: ["deckCards", deckId] });
       void queryClient.invalidateQueries({ queryKey: deckKeys.detail(deckId) });
@@ -211,10 +211,7 @@ export function useRemoveCardTagMutation(deckId: string) {
   });
 }
 
-export function createCardSidesPayload(
-  templates: SideTemplate[],
-  values: Record<number, string>
-) {
+export function createCardSidesPayload(templates: SideTemplate[], values: Record<number, string>) {
   return templates.map((template) => ({
     position: template.position,
     label: template.label,

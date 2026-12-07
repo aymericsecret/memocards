@@ -120,9 +120,7 @@ export function FilterMenu({
         >
           {icon}
           <span>{label}</span>
-          {active && (
-            <Badge aria-label={`${count} actif${count > 1 ? "s" : ""}`}>{count}</Badge>
-          )}
+          {active && <Badge aria-label={`${count} actif${count > 1 ? "s" : ""}`}>{count}</Badge>}
           <ChevronDown aria-hidden="true" className="filter-menu-chevron" size={14} />
         </Trigger>
       )}
@@ -229,7 +227,6 @@ const Trigger = styled.button`
   &[aria-expanded="true"] .filter-menu-chevron {
     transform: rotate(180deg);
   }
-
 `;
 
 const Badge = styled.span`

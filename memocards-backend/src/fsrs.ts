@@ -1,11 +1,4 @@
-import {
-  fsrs,
-  generatorParameters,
-  Rating,
-  State,
-  type Card,
-  type Grade
-} from "ts-fsrs";
+import { fsrs, generatorParameters, Rating, State, type Card, type Grade } from "ts-fsrs";
 
 export { Rating, State };
 
@@ -36,12 +29,7 @@ export function cardFromDb(row: DbFsrsCard): Card {
   };
 }
 
-export function reviewCard(
-  card: Card,
-  rating: Rating,
-  now: Date,
-  requestRetention: number
-) {
+export function reviewCard(card: Card, rating: Rating, now: Date, requestRetention: number) {
   return schedulerFor(requestRetention).next(card, now, rating as Grade);
 }
 
