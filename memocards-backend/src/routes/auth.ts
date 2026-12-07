@@ -1,12 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { Container } from "typedi";
 import { z } from "zod";
-import {
-  authenticateRequest,
-  createAuthToken,
-  hashPassword,
-  verifyPassword
-} from "../auth.js";
+import { authenticateRequest, createAuthToken, hashPassword, verifyPassword } from "../auth.js";
 import { UsersRepository } from "../repositories/users.repository.js";
 
 const credentialsSchema = z.object({

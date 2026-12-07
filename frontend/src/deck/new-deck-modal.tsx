@@ -20,8 +20,7 @@ export function NewDeckModal({ onClose, onCreate }: NewDeckModalProps) {
   const [sideIndexToDelete, setSideIndexToDelete] = useState<number | null>(null);
 
   const canCreate =
-    name.trim().length > 0 &&
-    sideLabels.filter((sideLabel) => sideLabel.trim()).length >= 2;
+    name.trim().length > 0 && sideLabels.filter((sideLabel) => sideLabel.trim()).length >= 2;
 
   const submit = () => {
     if (!canCreate) return;

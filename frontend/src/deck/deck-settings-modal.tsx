@@ -9,11 +9,27 @@ import {
 } from "./deck-queries";
 
 const retentionPresets = [
-  { description: "Tres intensif - intervalles tres courts, beaucoup de revisions", label: "97%", value: 0.97 },
-  { description: "Intensif - intervalles courts pour un apprentissage rapide", label: "95%", value: 0.95 },
-  { description: "Soutenu - bon compromis pour une memorisation solide", label: "92%", value: 0.92 },
+  {
+    description: "Tres intensif - intervalles tres courts, beaucoup de revisions",
+    label: "97%",
+    value: 0.97
+  },
+  {
+    description: "Intensif - intervalles courts pour un apprentissage rapide",
+    label: "95%",
+    value: 0.95
+  },
+  {
+    description: "Soutenu - bon compromis pour une memorisation solide",
+    label: "92%",
+    value: 0.92
+  },
   { description: "Standard - reglage par defaut de l'algorithme FSRS", label: "90%", value: 0.9 },
-  { description: "Detendu - intervalles plus longs, moins de revisions", label: "85%", value: 0.85 },
+  {
+    description: "Detendu - intervalles plus longs, moins de revisions",
+    label: "85%",
+    value: 0.85
+  },
   { description: "Espace - revisions rares, risque d'oubli plus eleve", label: "80%", value: 0.8 }
 ];
 
@@ -180,7 +196,8 @@ export function DeckSettingsModal({ deck, isOpen, onClose }: DeckSettingsModalPr
             <div className="settings-warning danger-zone">
               <AlertTriangle size={16} />
               <span>
-                Supprimer ce paquet efface toutes les cartes, tags, types de revision et statistiques.
+                Supprimer ce paquet efface toutes les cartes, tags, types de revision et
+                statistiques.
               </span>
             </div>
             <Button className="danger-primary" onClick={() => setIsDeleteDeckConfirmOpen(true)}>

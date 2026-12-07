@@ -765,7 +765,9 @@ button.mobile-create-card-button {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease;
 }
 
 .tab:hover {
@@ -902,7 +904,8 @@ button.mobile-create-card-button {
 .check-row:has(input:checked)::before {
   border-color: hsl(var(--accent));
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 11px no-repeat,
     hsl(var(--accent));
 }
 
@@ -2756,7 +2759,6 @@ td textarea:focus {
     flex: 0 0 auto;
     margin-left: 0;
   }
-
 
   .card-stat-grid,
   .review-state-card dl {

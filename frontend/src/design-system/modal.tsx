@@ -38,13 +38,7 @@ export function Modal({ children, className = "", labelledBy, onClose }: ModalPr
   return createPortal(modal, document.body);
 }
 
-export function ModalHeader({
-  children,
-  onClose
-}: {
-  children: ReactNode;
-  onClose: () => void;
-}) {
+export function ModalHeader({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return (
     <Header className="modal-header">
       {children}

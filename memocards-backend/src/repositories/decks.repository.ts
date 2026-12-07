@@ -509,9 +509,7 @@ export class DecksRepository {
         [input.userId, input.name.trim(), input.description?.trim() || null]
       );
       const createdDeckId = deckResult.rows[0].id;
-      const sideLabels = input.sideLabels
-        .map((label) => label.trim())
-        .filter(Boolean);
+      const sideLabels = input.sideLabels.map((label) => label.trim()).filter(Boolean);
 
       for (const [position, label] of sideLabels.entries()) {
         await client.query(

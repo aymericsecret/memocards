@@ -125,9 +125,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const cards = cardsQuery.data?.cards ?? [];
   const totalCount = cardsQuery.data?.totalCount ?? 0;
   const reviewTypes = reviewTypesQuery.data ?? [];
-  const favoriteReviewType =
-    reviewTypes.find((reviewType) => reviewType.isFavorite) ??
-    null;
+  const favoriteReviewType = reviewTypes.find((reviewType) => reviewType.isFavorite) ?? null;
   const createCardMutation = useCreateCardMutation(deckId);
   const updateCardMutation = useUpdateCardMutation(deckId);
   const deleteCardMutation = useDeleteCardMutation(deckId);
@@ -171,11 +169,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
     await createCardMutation.mutateAsync({ sides, tagIds });
   };
 
-  const updateCardSide = async (
-    card: CardRow,
-    template: SideTemplate,
-    content: string
-  ) => {
+  const updateCardSide = async (card: CardRow, template: SideTemplate, content: string) => {
     const existingSide = card.sides.find((side) => side.position === template.position);
     if (existingSide?.content === content) return;
 
@@ -271,7 +265,9 @@ export function DeckPage({ deckId }: { deckId: string }) {
         </div>
       </header>
 
-      <main className={activeTab === "cards" ? "container deck-main cards-mode" : "container deck-main"}>
+      <main
+        className={activeTab === "cards" ? "container deck-main cards-mode" : "container deck-main"}
+      >
         <div className="mobile-deck-heading">
           <h1>{deck.name}</h1>
           <span>

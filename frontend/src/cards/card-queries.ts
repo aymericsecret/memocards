@@ -1,9 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../shared/api";
 import { deckKeys } from "../deck/deck-queries";
 import type { CardDetail, CardRow, SideTemplate, Tag } from "../shared/types";
@@ -23,8 +18,7 @@ export interface CardsQueryFilters {
 
 export const cardKeys = {
   detail: (cardId: string | null) => ["cardDetail", cardId] as const,
-  list: (deckId: string, filters: CardsQueryFilters) =>
-    ["deckCards", deckId, filters] as const
+  list: (deckId: string, filters: CardsQueryFilters) => ["deckCards", deckId, filters] as const
 };
 
 export function useDeckCardsQuery(deckId: string, filters: CardsQueryFilters) {
@@ -211,10 +205,7 @@ export function useRemoveCardTagMutation(deckId: string) {
   });
 }
 
-export function createCardSidesPayload(
-  templates: SideTemplate[],
-  values: Record<number, string>
-) {
+export function createCardSidesPayload(templates: SideTemplate[], values: Record<number, string>) {
   return templates.map((template) => ({
     position: template.position,
     label: template.label,

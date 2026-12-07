@@ -12,6 +12,12 @@
     "start:frontend": "npm run start --workspace frontend",
     "start:backend": "npm run start --workspace memocards-backend",
     "build": "npm run build --workspaces",
-    "lint": "npm run lint --workspaces --if-present"
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0"
   }
 }

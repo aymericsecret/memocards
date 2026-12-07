@@ -1,9 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { Container } from "typedi";
 import { z } from "zod";
-import {
-  reviewGroupKeys
-} from "../repositories/deck-cards.repository.js";
+import { reviewGroupKeys } from "../repositories/deck-cards.repository.js";
 import { ReviewQueueRepository } from "../repositories/review-queue.repository.js";
 import { ReviewTypesRepository } from "../repositories/review-types.repository.js";
 import { ReviewsRepository } from "../repositories/reviews.repository.js";

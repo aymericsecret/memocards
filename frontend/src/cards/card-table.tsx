@@ -1,6 +1,11 @@
 import { Eye, Plus, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject, TextareaHTMLAttributes } from "react";
+import type {
+  CSSProperties,
+  PointerEvent as ReactPointerEvent,
+  RefObject,
+  TextareaHTMLAttributes
+} from "react";
 import { Button } from "../design-system";
 import type { CardRow, SideTemplate, Tag } from "../shared/types";
 import { CardTagPicker } from "./card-tag-picker";
@@ -104,7 +109,7 @@ export function CardTable({
   const columnWidth = (column: TableColumn) =>
     dragging?.key === column.key
       ? dragging.width
-      : settings[column.key]?.width ?? column.defaultWidth;
+      : (settings[column.key]?.width ?? column.defaultWidth);
 
   // Columns without a width share the leftover space; keep them from being squeezed to nothing.
   const tableMinWidth =
@@ -122,7 +127,10 @@ export function CardTable({
 
     const onMove = (moveEvent: PointerEvent) => {
       latestWidth = Math.round(
-        Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, startWidth + moveEvent.clientX - startX))
+        Math.min(
+          MAX_COLUMN_WIDTH,
+          Math.max(MIN_COLUMN_WIDTH, startWidth + moveEvent.clientX - startX)
+        )
       );
       setDragging({ key: column.key, width: latestWidth });
     };
@@ -150,7 +158,10 @@ export function CardTable({
 
   return (
     <>
-      <div className={cards.length === 0 ? "table-frame empty-table-frame" : "table-frame"} ref={tableRef}>
+      <div
+        className={cards.length === 0 ? "table-frame empty-table-frame" : "table-frame"}
+        ref={tableRef}
+      >
         <table
           className="resizable-table"
           style={{ "--table-min-width": `${tableMinWidth}px` } as CSSProperties}
@@ -250,9 +261,7 @@ export function CardTable({
                         data-col={index}
                         rows={1}
                         defaultValue={side?.content ?? ""}
-                        onBlur={(event) =>
-                          onUpdateCardSide(card, template, event.target.value)
-                        }
+                        onBlur={(event) => onUpdateCardSide(card, template, event.target.value)}
                         onKeyDown={(event) => {
                           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                             event.preventDefault();
@@ -315,9 +324,7 @@ export function CardTable({
       </div>
 
       {totalCount === 0 && (
-        <p className="empty-table-note">
-          Commencez a ajouter des cartes dans le tableau ci-dessus
-        </p>
+        <p className="empty-table-note">Commencez a ajouter des cartes dans le tableau ci-dessus</p>
       )}
 
       {totalCount > 0 && (

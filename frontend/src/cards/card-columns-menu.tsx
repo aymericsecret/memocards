@@ -26,7 +26,8 @@ export function CardColumnsMenu({ deckId, templates }: CardColumnsMenuProps) {
 
   const resetWidths = () => {
     let next = settings;
-    for (const column of columns) next = updateColumnSetting(next, column.key, { width: undefined });
+    for (const column of columns)
+      next = updateColumnSetting(next, column.key, { width: undefined });
     saveSettings.mutate(next);
   };
 
@@ -59,7 +60,9 @@ export function CardColumnsMenu({ deckId, templates }: CardColumnsMenuProps) {
                 checked={visible}
                 disabled={locked || settingsQuery.isLoading}
                 onChange={() =>
-                  saveSettings.mutate(updateColumnSetting(settings, column.key, { hidden: visible }))
+                  saveSettings.mutate(
+                    updateColumnSetting(settings, column.key, { hidden: visible })
+                  )
                 }
                 type="checkbox"
               />

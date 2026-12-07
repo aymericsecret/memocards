@@ -79,6 +79,11 @@ export function SidebarToggle() {
   );
 }
 
+/** Navigates unless already on `path`, so clicking the current page doesn't push a duplicate entry. */
+function go(path: string) {
+  if (window.location.pathname !== path) navigate(path);
+}
+
 const totalDue = (deck: DeckSummary) =>
   deck.reviewTypes.reduce((sum, reviewType) => sum + reviewType.dueCount, 0);
 
@@ -88,9 +93,7 @@ function DueCount({ count }: { count: number }) {
 
 export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
   const isMobile = useIsMobile();
-  const [desktopCollapsed, setDesktopCollapsed] = useState(() =>
-    readStorage(COLLAPSED_KEY, false)
-  );
+  const [desktopCollapsed, setDesktopCollapsed] = useState(() => readStorage(COLLAPSED_KEY, false));
   // On mobile the sidebar is either hidden or open full-size as an overlay, never a rail.
   const [mobileOpen, setMobileOpen] = useState(false);
   const collapsed = isMobile ? false : desktopCollapsed;
@@ -103,7 +106,8 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const activeDeckId = route.name === "deck" ? route.deckId : null;
   const activeReviewTypeId = route.name === "reviewType" ? route.reviewTypeId : null;
   const activeReviewDeckId = activeReviewTypeId
-    ? decks.find((deck) => deck.reviewTypes.some((rt) => rt.id === activeReviewTypeId))?.id ?? null
+    ? (decks.find((deck) => deck.reviewTypes.some((rt) => rt.id === activeReviewTypeId))?.id ??
+      null)
     : null;
   const currentDeckId = activeDeckId ?? activeReviewDeckId;
 
@@ -135,10 +139,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     setOpenDeckIds((previous) =>
       previous.includes(deckId) ? previous.filter((id) => id !== deckId) : [...previous, deckId]
     );
-
-  const go = (path: string) => {
-    if (window.location.pathname !== path) navigate(path);
-  };
 
   const sidebar = (
     <aside className={collapsed ? "sidebar collapsed" : "sidebar"}>
@@ -181,7 +181,9 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
             return (
               <button
                 aria-label={`Ouvrir ${deck.name}`}
-                className={deck.id === currentDeckId ? "sidebar-deck-chip active" : "sidebar-deck-chip"}
+                className={
+                  deck.id === currentDeckId ? "sidebar-deck-chip active" : "sidebar-deck-chip"
+                }
                 key={deck.id}
                 onClick={() => go(`/deck/${deck.id}`)}
                 style={{ background: deckColor(deck.id) }}
@@ -222,7 +224,11 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
             const isOpen = openDeckIds.includes(deck.id);
             return (
               <div className={isOpen ? "sidebar-deck open" : "sidebar-deck"} key={deck.id}>
-                <div className={deck.id === activeDeckId ? "sidebar-row deck active" : "sidebar-row deck"}>
+                <div
+                  className={
+                    deck.id === activeDeckId ? "sidebar-row deck active" : "sidebar-row deck"
+                  }
+                >
                   <button
                     aria-expanded={isOpen}
                     aria-label={isOpen ? `Replier ${deck.name}` : `Deplier ${deck.name}`}
@@ -251,7 +257,9 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
                 {isOpen && (
                   <div className="sidebar-children">
                     <button
-                      className={deck.id === activeDeckId ? "sidebar-row sub active" : "sidebar-row sub"}
+                      className={
+                        deck.id === activeDeckId ? "sidebar-row sub active" : "sidebar-row sub"
+                      }
                       onClick={() => go(`/deck/${deck.id}`)}
                       type="button"
                     >
@@ -262,7 +270,9 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
                     {deck.reviewTypes.map((reviewType) => (
                       <button
                         className={
-                          reviewType.id === activeReviewTypeId ? "sidebar-row sub active" : "sidebar-row sub"
+                          reviewType.id === activeReviewTypeId
+                            ? "sidebar-row sub active"
+                            : "sidebar-row sub"
                         }
                         key={reviewType.id}
                         onClick={() => go(`/review-type/${reviewType.id}`)}
@@ -306,23 +316,23 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
 
   return (
     <SidebarContext.Provider value={{ openSidebar: () => setMobileOpen(true) }}>
-    <div className="app-layout">
-      {(!isMobile || mobileOpen) && sidebar}
-      {isMobile && mobileOpen && (
-        <div className="sidebar-backdrop" onClick={() => setMobileOpen(false)} />
-      )}
-      <div className="app-layout-content">{children}</div>
-      {creating && (
-        <NewDeckModal
-          onClose={() => setCreating(false)}
-          onCreate={(input) => {
-            createDeckMutation.mutate(input, {
-              onSuccess: () => setCreating(false)
-            });
-          }}
-        />
-      )}
-    </div>
+      <div className="app-layout">
+        {(!isMobile || mobileOpen) && sidebar}
+        {isMobile && mobileOpen && (
+          <div className="sidebar-backdrop" onClick={() => setMobileOpen(false)} />
+        )}
+        <div className="app-layout-content">{children}</div>
+        {creating && (
+          <NewDeckModal
+            onClose={() => setCreating(false)}
+            onCreate={(input) => {
+              createDeckMutation.mutate(input, {
+                onSuccess: () => setCreating(false)
+              });
+            }}
+          />
+        )}
+      </div>
     </SidebarContext.Provider>
   );
 }

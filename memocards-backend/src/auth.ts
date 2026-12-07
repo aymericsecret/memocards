@@ -40,13 +40,7 @@ export function verifyPassword(password: string, passwordHash: string) {
     return false;
   }
 
-  const actual = pbkdf2Sync(
-    password,
-    salt,
-    iterations,
-    passwordKeyLength,
-    passwordDigest
-  );
+  const actual = pbkdf2Sync(password, salt, iterations, passwordKeyLength, passwordDigest);
   const expected = Buffer.from(expectedHash, "base64url");
 
   return actual.length === expected.length && timingSafeEqual(actual, expected);

@@ -42,9 +42,7 @@ export function useReviewTypeQuery(reviewTypeId: string) {
   return useQuery({
     queryKey: reviewTypeKeys.detail(reviewTypeId),
     queryFn: async () => {
-      const data = await api<{ reviewType: ReviewTypeDetail }>(
-        `/review-types/${reviewTypeId}`
-      );
+      const data = await api<{ reviewType: ReviewTypeDetail }>(`/review-types/${reviewTypeId}`);
       return data.reviewType;
     }
   });
