@@ -14,6 +14,28 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Lint and format (oxlint + oxfmt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Format
+        run: npm run format:check
+
+      # Errors fail the job; warnings are reported as annotations on the PR.
+      - name: Lint
+        run: npx oxlint --format=github
+
   backend:
     name: Backend (typecheck)
     runs-on: ubuntu-latest
