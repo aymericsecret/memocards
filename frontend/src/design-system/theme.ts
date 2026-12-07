@@ -20,8 +20,8 @@ export const theme = {
     ring: "hsl(220 15% 22%)"
   },
   fonts: {
-    body: "\"Geist\", sans-serif",
-    display: "\"Geist\", sans-serif"
+    body: '"Geist", sans-serif',
+    display: '"Geist", sans-serif'
   },
   fontSizes: {
     xs: "0.68rem",

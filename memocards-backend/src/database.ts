@@ -16,10 +16,7 @@ export class Database {
     await this.pool.query("select 1");
   }
 
-  async query<T extends QueryResultRow = QueryResultRow>(
-    text: string,
-    values: unknown[] = []
-  ) {
+  async query<T extends QueryResultRow = QueryResultRow>(text: string, values: unknown[] = []) {
     return this.pool.query<T>(text, values);
   }
 

@@ -43,9 +43,7 @@ export function useDeckTableSettingsQuery(deckId: string) {
   return useQuery({
     queryKey: tableSettingsKey(deckId),
     queryFn: async () => {
-      const data = await api<{ columns: TableColumnSettings }>(
-        `/decks/${deckId}/table-settings`
-      );
+      const data = await api<{ columns: TableColumnSettings }>(`/decks/${deckId}/table-settings`);
       return data.columns;
     }
   });

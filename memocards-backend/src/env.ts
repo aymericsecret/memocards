@@ -24,9 +24,7 @@ const corsAllowedOriginsSchema = z
   });
 
 export const envVariablesSchema = z.object({
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().default("0.0.0.0"),
   PORT: z.coerce.number().int().positive().default(8000),
   DATABASE_URL: z.string().url(),
@@ -39,9 +37,7 @@ export type Env = z.infer<typeof envVariablesSchema>;
 
 export let env: Env;
 
-export const parseEnv = ({
-  testing = false
-}: { testing?: boolean } = {}): Env => {
+export const parseEnv = ({ testing = false }: { testing?: boolean } = {}): Env => {
   if (testing) {
     env = envVariablesSchema.parse({
       ...process.env,
@@ -52,11 +48,9 @@ export const parseEnv = ({
       CORS_ALLOWED_ORIGINS:
         process.env.CORS_ALLOWED_ORIGINS ??
         "http://localhost:3000,https://memocards-frontend-develop.up.railway.app",
-      AUTH_TOKEN_SECRET:
-        process.env.AUTH_TOKEN_SECRET ?? "test-auth-token-secret-change-me",
+      AUTH_TOKEN_SECRET: process.env.AUTH_TOKEN_SECRET ?? "test-auth-token-secret-change-me",
       PORT: process.env.PORT ?? "8000",
-      DEFAULT_USER_ID:
-        process.env.DEFAULT_USER_ID ?? "00000000-0000-0000-0000-000000000001"
+      DEFAULT_USER_ID: process.env.DEFAULT_USER_ID ?? "00000000-0000-0000-0000-000000000001"
     });
 
     return env;

@@ -228,22 +228,10 @@ async function importOriginalData() {
       (row) => deckIds.has(row.deck_id),
       "deck_side_templates"
     );
-    const validCards = keepRows(
-      cards,
-      (row) => deckIds.has(row.deck_id),
-      "cards"
-    );
+    const validCards = keepRows(cards, (row) => deckIds.has(row.deck_id), "cards");
     const cardIds = new Set(validCards.map((row) => row.id));
-    const validCardSides = keepRows(
-      cardSides,
-      (row) => cardIds.has(row.card_id),
-      "card_sides"
-    );
-    const validTags = keepRows(
-      tags,
-      (row) => deckIds.has(row.deck_id),
-      "tags"
-    );
+    const validCardSides = keepRows(cardSides, (row) => cardIds.has(row.card_id), "card_sides");
+    const validTags = keepRows(tags, (row) => deckIds.has(row.deck_id), "tags");
     const tagIds = new Set(validTags.map((row) => row.id));
     const validReviewTypes = keepRows(
       reviewTypes,
@@ -350,14 +338,7 @@ async function importOriginalData() {
             content = excluded.content,
             created_at = excluded.created_at
         `,
-        [
-          row.id,
-          row.card_id,
-          row.label,
-          row.content,
-          intOrDefault(row.position, 0),
-          row.created_at
-        ]
+        [row.id, row.card_id, row.label, row.content, intOrDefault(row.position, 0), row.created_at]
       );
     }
     console.log(`Imported ${validCardSides.length} card sides`);

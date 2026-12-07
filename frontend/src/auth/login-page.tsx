@@ -5,7 +5,11 @@ import { Button, Field } from "../design-system";
 import { api } from "../shared/api";
 import type { AuthResponse } from "./types";
 
-export function LoginPage({ onAuthenticated }: { onAuthenticated: (session: AuthResponse) => void }) {
+export function LoginPage({
+  onAuthenticated
+}: {
+  onAuthenticated: (session: AuthResponse) => void;
+}) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,17 +23,14 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: (session: Auth
     setIsSubmitting(true);
 
     try {
-      const session = await api<AuthResponse>(
-        mode === "login" ? "/auth/login" : "/auth/register",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            email,
-            password,
-            ...(mode === "register" ? { displayName } : {})
-          })
-        }
-      );
+      const session = await api<AuthResponse>(mode === "login" ? "/auth/login" : "/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          password,
+          ...(mode === "register" ? { displayName } : {})
+        })
+      });
       onAuthenticated(session);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Impossible de se connecter");
@@ -88,11 +89,7 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: (session: Auth
         {error && <ErrorMessage>{error}</ErrorMessage>}
 
         <Button disabled={isSubmitting} type="submit">
-          {isSubmitting
-            ? "Chargement..."
-            : mode === "login"
-              ? "Se connecter"
-              : "Creer le compte"}
+          {isSubmitting ? "Chargement..." : mode === "login" ? "Se connecter" : "Creer le compte"}
         </Button>
 
         <SwitchButton

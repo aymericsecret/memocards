@@ -110,14 +110,7 @@ export class PublicDeckSharesRepository {
         created_at,
         updated_at
       `,
-      [
-        input.deckId,
-        input.reviewTypeId,
-        token,
-        input.mode,
-        input.sidePositions,
-        input.createdAfter
-      ]
+      [input.deckId, input.reviewTypeId, token, input.mode, input.sidePositions, input.createdAfter]
     );
 
     return this.toShare(result.rows[0]);
@@ -244,7 +237,6 @@ export class PublicDeckSharesRepository {
   }
 
   renderMarkdown(exportedShare: PublicDeckShareExport) {
-
     const markdown = [
       `# ${exportedShare.deckName}`,
       "",

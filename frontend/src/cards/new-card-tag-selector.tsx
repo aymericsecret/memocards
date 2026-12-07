@@ -30,9 +30,7 @@ export function NewCardTagSelector({
     [allTags, selectedTagIds]
   );
   const filteredTags = newTag.trim()
-    ? availableTags.filter((tag) =>
-        tag.name.toLowerCase().includes(newTag.trim().toLowerCase())
-      )
+    ? availableTags.filter((tag) => tag.name.toLowerCase().includes(newTag.trim().toLowerCase()))
     : availableTags;
 
   useLayoutEffect(() => {

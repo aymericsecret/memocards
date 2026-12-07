@@ -126,11 +126,7 @@ export function CardFilters({
         </div>
       </FilterMenu>
 
-      <FilterMenu
-        count={selectedStatuses.length}
-        icon={<CircleDot size={14} />}
-        label="Statut"
-      >
+      <FilterMenu count={selectedStatuses.length} icon={<CircleDot size={14} />} label="Statut">
         <div className="filter-panel" role="menu">
           {statusOptions.map(([value, label]) => (
             <label className="check-row" key={value}>
