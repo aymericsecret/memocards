@@ -2,15 +2,17 @@ import {
   BookOpen,
   ChevronRight,
   House,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Play,
   Plus,
   Settings,
   Star,
-  TableIcon
+  TableIcon,
+  X
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useCreateDeckMutation, useDecksQuery } from "../deck/deck-queries";
 import { NewDeckModal } from "../deck/new-deck-modal";
 import { navigate, type Route } from "../shared/navigation";
@@ -58,6 +60,25 @@ function useIsMobile() {
   return isMobile;
 }
 
+const SidebarContext = createContext<{ openSidebar: () => void }>({ openSidebar: () => {} });
+
+/** Opens the navigation on mobile, where the sidebar is hidden. Hidden on desktop. */
+export function SidebarToggle() {
+  const { openSidebar } = useContext(SidebarContext);
+
+  return (
+    <button
+      aria-label="Ouvrir le menu"
+      className="sidebar-mobile-toggle"
+      onClick={openSidebar}
+      title="Ouvrir le menu"
+      type="button"
+    >
+      <Menu size={18} />
+    </button>
+  );
+}
+
 const totalDue = (deck: DeckSummary) =>
   deck.reviewTypes.reduce((sum, reviewType) => sum + reviewType.dueCount, 0);
 
@@ -67,9 +88,12 @@ function DueCount({ count }: { count: number }) {
 
 export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
   const isMobile = useIsMobile();
-  const [collapsed, setCollapsed] = useState(() =>
-    window.matchMedia(MOBILE_QUERY).matches ? true : readStorage(COLLAPSED_KEY, false)
+  const [desktopCollapsed, setDesktopCollapsed] = useState(() =>
+    readStorage(COLLAPSED_KEY, false)
   );
+  // On mobile the sidebar is either hidden or open full-size as an overlay, never a rail.
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const collapsed = isMobile ? false : desktopCollapsed;
   const [openDeckIds, setOpenDeckIds] = useState<string[]>(() => readStorage(OPEN_DECKS_KEY, []));
   const [creating, setCreating] = useState(false);
   const decksQuery = useDecksQuery();
@@ -93,14 +117,19 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
 
   useEffect(() => writeStorage(OPEN_DECKS_KEY, openDeckIds), [openDeckIds]);
 
-  useEffect(() => {
-    if (!isMobile) writeStorage(COLLAPSED_KEY, collapsed);
-  }, [collapsed, isMobile]);
+  useEffect(() => writeStorage(COLLAPSED_KEY, desktopCollapsed), [desktopCollapsed]);
 
-  // On mobile the expanded menu is an overlay: close it whenever the page changes.
+  // Close the mobile overlay whenever the page changes or the viewport grows.
+  useEffect(() => setMobileOpen(false), [route, isMobile]);
+
   useEffect(() => {
-    if (isMobile) setCollapsed(true);
-  }, [route, isMobile]);
+    if (!mobileOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   const toggleDeck = (deckId: string) =>
     setOpenDeckIds((previous) =>
@@ -122,15 +151,27 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
             <span>Memora</span>
           </button>
         )}
-        <button
-          aria-label={collapsed ? "Deplier le menu" : "Replier le menu"}
-          className="sidebar-icon-button"
-          onClick={() => setCollapsed((value) => !value)}
-          title={collapsed ? "Deplier le menu" : "Replier le menu"}
-          type="button"
-        >
-          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-        </button>
+        {isMobile ? (
+          <button
+            aria-label="Fermer le menu"
+            className="sidebar-icon-button"
+            onClick={() => setMobileOpen(false)}
+            title="Fermer le menu"
+            type="button"
+          >
+            <X size={18} />
+          </button>
+        ) : (
+          <button
+            aria-label={collapsed ? "Deplier le menu" : "Replier le menu"}
+            className="sidebar-icon-button"
+            onClick={() => setDesktopCollapsed((value) => !value)}
+            title={collapsed ? "Deplier le menu" : "Replier le menu"}
+            type="button"
+          >
+            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
+        )}
       </div>
 
       {collapsed ? (
@@ -264,10 +305,11 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   );
 
   return (
+    <SidebarContext.Provider value={{ openSidebar: () => setMobileOpen(true) }}>
     <div className="app-layout">
-      {sidebar}
-      {isMobile && !collapsed && (
-        <div className="sidebar-backdrop" onClick={() => setCollapsed(true)} />
+      {(!isMobile || mobileOpen) && sidebar}
+      {isMobile && mobileOpen && (
+        <div className="sidebar-backdrop" onClick={() => setMobileOpen(false)} />
       )}
       <div className="app-layout-content">{children}</div>
       {creating && (
@@ -281,5 +323,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
         />
       )}
     </div>
+    </SidebarContext.Provider>
   );
 }

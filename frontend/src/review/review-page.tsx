@@ -13,6 +13,7 @@ import { CardTagPicker } from "../cards/card-tag-picker";
 import { createCardSidesPayload, useUpdateCardMutation } from "../cards/card-queries";
 import { Button, Field, Modal, ModalHeader } from "../design-system";
 import { useDeckQuery } from "../deck/deck-queries";
+import { SidebarToggle } from "../layout/app-sidebar";
 import { navigate } from "../shared/navigation";
 import type { ReviewCard, SideTemplate, Tag } from "../shared/types";
 import {
@@ -202,6 +203,7 @@ export function ReviewPage({ reviewTypeId }: { reviewTypeId: string }) {
     <div className="review-shell">
       <header className="review-topbar">
         <div className="review-topbar-inner">
+          <SidebarToggle />
           <div>
             <p>{reviewType.name}</p>
             <span>

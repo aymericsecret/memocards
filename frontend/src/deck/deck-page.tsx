@@ -16,6 +16,7 @@ import { ReviewTypesTab } from "../review/review-types-tab";
 import { useReviewTypesQuery } from "../review/review-type-queries";
 import { navigate } from "../shared/navigation";
 import type { CardRow, SideTemplate } from "../shared/types";
+import { SidebarToggle } from "../layout/app-sidebar";
 import { DeckActionsMenu } from "./deck-actions-menu";
 import { DeckShareModal } from "./deck-share-modal";
 import { useDeckQuery, useDeleteDeckMutation } from "./deck-queries";
@@ -244,6 +245,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
       <header className="topbar">
         <div className="container deck-topbar">
           <div className="deck-topbar-left">
+            <SidebarToggle />
             <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Retour">
               <ArrowLeft size={18} />
             </Button>

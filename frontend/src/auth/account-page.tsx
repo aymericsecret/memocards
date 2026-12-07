@@ -5,6 +5,7 @@ import { Button, Field } from "../design-system";
 import { api } from "../shared/api";
 import { useAuth } from "./auth-context";
 import type { AuthUser } from "./types";
+import { SidebarToggle } from "../layout/app-sidebar";
 
 export function AccountPage() {
   const auth = useAuth();
@@ -66,6 +67,9 @@ export function AccountPage() {
 
   return (
     <div className="app-shell">
+      <div className="mobile-page-bar">
+        <SidebarToggle />
+      </div>
 
       <Main className="container">
         <Heading>

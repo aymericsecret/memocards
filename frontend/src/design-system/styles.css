@@ -610,6 +610,15 @@ button.mobile-create-card-button {
   padding-bottom: 16px;
 }
 
+/* Only the card list shrinks and scrolls; heading, tabs and toolbar keep their height. */
+.deck-main.cards-mode > * {
+  flex-shrink: 0;
+}
+
+.deck-main.cards-mode > .cards-tab-content {
+  flex-shrink: 1;
+}
+
 /* The add-tag menu in an empty table needs to extend below the table frame. */
 .deck-main.cards-mode:has(.empty-table-frame) {
   overflow: visible;
@@ -728,6 +737,8 @@ button.mobile-create-card-button {
 }
 
 .tabs-list {
+  /* overflow-x makes a flex item shrinkable to 0 in the cards-mode column; keep its height. */
+  flex: 0 0 auto;
   max-width: 100%;
   display: flex;
   align-items: stretch;

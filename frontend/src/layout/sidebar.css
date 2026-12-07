@@ -292,15 +292,49 @@
   background: hsl(220 15% 22% / 0.3);
 }
 
+.sidebar-mobile-toggle,
+.mobile-page-bar {
+  display: none;
+}
+
 @media (max-width: 720px) {
-  .sidebar:not(.collapsed) {
+  .sidebar {
     position: fixed;
+    top: 0;
     left: 0;
+    /* Above the sticky page headers, which sit at z-index 30 on mobile. */
+    z-index: 50;
+    width: min(300px, 85vw);
     box-shadow: 0 28px 80px -30px hsl(220 15% 22% / 0.45);
+    transition: none;
   }
 
-  .sidebar:not(.collapsed) + .sidebar-backdrop + .app-layout-content {
-    margin-left: 60px;
+  .sidebar-backdrop {
+    z-index: 49;
+  }
+
+  .sidebar-mobile-toggle {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 999px;
+    color: hsl(var(--foreground));
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .sidebar-mobile-toggle:hover {
+    background: hsl(var(--muted));
+  }
+
+  .mobile-page-bar {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding-inline: 10px;
   }
 }
 

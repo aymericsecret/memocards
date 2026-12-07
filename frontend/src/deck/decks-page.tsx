@@ -6,6 +6,7 @@ import { navigate } from "../shared/navigation";
 import type { ReviewType } from "../shared/types";
 import { useCreateDeckMutation, useDecksQuery } from "./deck-queries";
 import { NewDeckModal } from "./new-deck-modal";
+import { SidebarToggle } from "../layout/app-sidebar";
 
 type GroupKey = keyof ReviewType["groups"];
 
@@ -51,6 +52,9 @@ export function DecksPage() {
 
   return (
     <div className="app-shell">
+      <div className="mobile-page-bar">
+        <SidebarToggle />
+      </div>
 
       <main className="container dashboard-main">
         <div className="section-heading">
